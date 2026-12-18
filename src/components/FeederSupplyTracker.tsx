@@ -30,17 +30,18 @@ import {
 } from '@/lib/domain';
 import { cn } from '@/lib/client/cn';
 import { AdministrativeDisclaimer } from './AdministrativeDisclaimer';
-import { ArcheBadge, ArcheEyebrow, ArcheSquare } from './ArchePrimitives';
+import { ArcheBadge, ArcheEyebrow, ArcheSquare, HourBlockMeter } from './ArchePrimitives';
 import { SupplyBenchmarkChart } from './SupplyBenchmarkChart';
 
 const DISCO_FILTER_OPTIONS: readonly { value: DiscoCode | 'ALL'; label: string }[] = [
-  { value: 'ALL', label: 'All DisCos' },
+  { value: 'ALL', label: 'All' },
   { value: 'AEDC', label: 'AEDC' },
-  { value: 'IE', label: 'Ikeja Electric' },
-  { value: 'EKEDC', label: 'Eko Electric' },
+  { value: 'IE', label: 'Ikeja' },
+  { value: 'EKEDC', label: 'Eko' },
 ] as const;
 
 const HOUR_PRESETS = [0, 6, 12, 16, 20, 24] as const;
+const CORROBORATION_SLOTS = [1, 2, 3] as const;
 
 function buildLocalFallbackDetail(feederId: string): FeederSupplyDetail {
   const seed = getFeederSeedById(feederId) ?? getFeederSeedById('ie-ikeja-allen');
@@ -252,27 +253,26 @@ export function FeederSupplyTracker({
           'error' in rawJson &&
           typeof (rawJson as { error?: { message?: unknown } }).error?.message === 'string'
             ? (rawJson as { error: { message: string } }).error.message
-            : 'Could not save your daily power report right now. Please try again shortly.';
+            : 'Could not save report. Retry shortly.';
         setSubmitError(apiMessage);
         return;
       }
 
       const parsed = SupplyReportResponseSchema.safeParse(rawJson);
       if (!parsed.success) {
-        setSubmitError('Server returned an unexpected response while saving your supply log.');
+        setSubmitError('Unexpected server response.');
         return;
       }
 
       const updated = parsed.data.data;
       setDetail(updated);
-      const corroborationSummary = updated.liveCommunity.isCorroborated
-        ? `Community-Corroborated unlocked (${updated.liveCommunity.shortfallReporters} independent reporters).`
-        : `${updated.liveCommunity.shortfallReporters} of 3 independent shortfall reports toward Community-Corroborated status.`;
       setStatusToast(
-        `Logged ${hoursInput.toFixed(1)}h for ${updated.feeder.name}. ${corroborationSummary}`,
+        updated.liveCommunity.isCorroborated
+          ? `Logged ${hoursInput.toFixed(1)}h · Community-Corroborated (${updated.liveCommunity.shortfallReporters}/3)`
+          : `Logged ${hoursInput.toFixed(1)}h · ${updated.liveCommunity.shortfallReporters}/3 reporters`,
       );
     } catch {
-      setSubmitError('Network error while logging power hours. Please check your connection.');
+      setSubmitError('Network error while logging hours.');
     } finally {
       setIsSubmittingReport(false);
     }
@@ -286,32 +286,35 @@ export function FeederSupplyTracker({
   const dailyShortfall = Math.max(0, promisedHours - activeAvgHours);
   const provenance = detail.liveCommunity.provenance;
   const sliderPercent = (hoursInput / 24) * 100;
+  const reporterCount = detail.liveCommunity.shortfallReporters;
 
   const bandARateExVat = getDefaultTariffExVat(detail.feeder.disco, 'A', 'NON_MD');
   const targetBand = detail.remedy?.recommendedTargetBand ?? 'C';
   const targetRateExVat = getDefaultTariffExVat(detail.feeder.disco, targetBand, 'NON_MD');
 
   return (
-    <div className="space-y-6 pb-28 md:pb-6">
-      <div className="space-y-2">
-        <ArcheEyebrow text="STEP 3 · 20-HOUR PROMISE VS. FEEDER REALITY (NERC BAND A TRACKER)" />
-        <h2 className="font-serif text-[2rem] leading-[1.06] font-normal tracking-[-0.02em] text-arche-ink sm:text-[2.625rem]">
-          Check your feeder&apos;s daily power delivery &amp; log today&apos;s hours
-        </h2>
-        <p className="arche-mono max-w-3xl text-xs leading-relaxed text-app-muted sm:text-sm">
-          Band A customers pay ₦209.50/kWh (+ VAT) for a minimum of 20 hours/day. Track actual
-          hours, corroborate feeder shortfalls with neighbors, and unlock NERC downgrade or 20%
-          compensation credit remedies.
-        </p>
+    <div className="space-y-5 pb-28 md:pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="space-y-1">
+          <ArcheEyebrow text="03 · 20H BAND A TRACKER" />
+          <h2 className="font-serif text-[1.75rem] leading-[1.06] font-normal tracking-[-0.02em] text-arche-ink sm:text-[2.375rem]">
+            Feeder Supply Reality
+          </h2>
+        </div>
+        <ArcheBadge tone="accent">30 VERIFIED FEEDERS</ArcheBadge>
       </div>
 
       <section
         aria-label="Feeder selector"
-        className="relative space-y-4 bg-arche-surface p-5 sm:p-6"
+        className="relative flex flex-col gap-3 bg-arche-surface p-4 sm:flex-row sm:items-center sm:p-5"
       >
         <ArcheSquare className="pointer-events-none" />
 
-        <div className="relative flex flex-wrap items-center gap-2" role="group" aria-label="Filter by DisCo">
+        <div
+          className="relative flex shrink-0 flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Filter by DisCo"
+        >
           {DISCO_FILTER_OPTIONS.map((option) => {
             const active = discoFilter === option.value;
             return (
@@ -325,7 +328,7 @@ export function FeederSupplyTracker({
                 }}
                 aria-pressed={active}
                 className={cn(
-                  'arche-mono min-h-[44px] border px-4 text-xs font-semibold tracking-[0.04em] uppercase transition-colors',
+                  'arche-mono min-h-[44px] border px-3 text-xs font-semibold tracking-[0.04em] uppercase transition-colors',
                   active
                     ? 'border-arche-ink bg-arche-ink text-white'
                     : 'border-dashed border-arche-line bg-arche-bg text-arche-ink hover:bg-app-wash',
@@ -337,16 +340,13 @@ export function FeederSupplyTracker({
           })}
         </div>
 
-        <div ref={comboboxRef} className="relative space-y-1.5">
-          <label
-            htmlFor="feeder-combobox"
-            className="arche-mono block text-xs font-semibold tracking-[0.04em] text-arche-ink uppercase"
-          >
-            Search 30 Verified NERC Feeders (AEDC, Ikeja Electric, Eko Electric)
+        <div ref={comboboxRef} className="relative flex-1">
+          <label htmlFor="feeder-combobox" className="sr-only">
+            Search verified NERC feeders
           </label>
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-arche-accent"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-arche-accent"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -363,7 +363,7 @@ export function FeederSupplyTracker({
                   : undefined
               }
               autoComplete="off"
-              placeholder={`Current: ${detail.feeder.name} (${detail.feeder.businessUnit}) — type to search…`}
+              placeholder={`Search feeder (${detail.feeder.name})…`}
               value={searchQuery}
               onFocus={() => setIsComboboxOpen(true)}
               onChange={(event) => {
@@ -372,7 +372,7 @@ export function FeederSupplyTracker({
                 setIsComboboxOpen(true);
               }}
               onKeyDown={handleComboboxKeyDown}
-              className="wl-field min-h-[48px] w-full pl-10 pr-4 text-base"
+              className="wl-field min-h-[48px] w-full pl-9 pr-4 text-base"
             />
           </div>
 
@@ -385,8 +385,7 @@ export function FeederSupplyTracker({
             >
               {filteredFeeders.length === 0 ? (
                 <li className="arche-mono px-3 py-3 text-xs text-app-muted">
-                  No verified feeders match &ldquo;{searchQuery}&rdquo;. Try searching Wuse, Allen,
-                  Lugbe, Gwarinpa, or Lekki.
+                  No matches for &ldquo;{searchQuery}&rdquo;.
                 </li>
               ) : (
                 filteredFeeders.map((feeder, idx) => {
@@ -403,19 +402,19 @@ export function FeederSupplyTracker({
                         type="button"
                         onClick={() => handleSelectFeeder(feeder)}
                         className={cn(
-                          'arche-mono flex min-h-[48px] w-full items-center justify-between gap-2 border-b border-dashed border-app-hair px-3 py-2 text-left text-xs transition-colors last:border-b-0 sm:text-sm',
+                          'arche-mono flex min-h-[48px] w-full items-center justify-between gap-2 border-b border-dashed border-app-hair px-3 py-2 text-left text-xs transition-colors last:border-b-0',
                           isHighlighted && 'bg-app-wash',
                           isSelected && 'font-semibold text-arche-accent',
                         )}
                       >
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-arche-ink">{feeder.name}</p>
-                          <p className="truncate text-xs text-app-muted">
+                          <p className="truncate text-[11px] text-app-faint">
                             {feeder.disco} · {feeder.businessUnit} · {feeder.state}
                           </p>
                         </div>
                         <ArcheBadge tone="neutral" className="bw-num">
-                          Band {feeder.band} ({feeder.promisedHours}h)
+                          Band {feeder.band}
                         </ArcheBadge>
                       </button>
                     </li>
@@ -427,120 +426,137 @@ export function FeederSupplyTracker({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-6 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-5 lg:col-span-7">
           <section
             aria-labelledby="supply-scorecard-heading"
-            className="relative space-y-5 bg-arche-surface p-5 sm:p-6"
+            className="relative space-y-4 bg-arche-surface p-4 sm:p-6"
           >
             <ArcheSquare className="pointer-events-none" />
 
-            <div className="relative flex flex-col gap-3 border-b border-dashed border-arche-line pb-4">
+            <div className="relative flex flex-col gap-3 border-b border-dashed border-arche-line pb-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3
                     id="supply-scorecard-heading"
-                    className="font-serif text-[1.625rem] leading-[1.1] font-normal text-arche-ink sm:text-[1.875rem]"
+                    className="font-serif text-[1.5rem] leading-[1.08] font-normal text-arche-ink sm:text-[1.875rem]"
                   >
                     {detail.feeder.name}
                   </h3>
-                  <p className="arche-mono mt-1 text-xs text-app-muted">
-                    {detail.feeder.disco} · {detail.feeder.businessUnit} · {detail.feeder.state} ·
-                    Band {detail.feeder.band}
+                  <p className="arche-mono mt-0.5 text-xs text-app-faint uppercase">
+                    {detail.feeder.disco} · {detail.feeder.businessUnit} · {detail.feeder.state} · Band{' '}
+                    {detail.feeder.band}
                   </p>
                 </div>
                 {isLoadingDetail ? (
-                  <span className="arche-mono inline-flex items-center gap-1.5 text-xs text-app-muted">
-                    <Loader2
-                      className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                    <span>Refreshing…</span>
-                  </span>
+                  <Loader2
+                    className="h-4 w-4 animate-spin text-arche-accent motion-reduce:animate-none"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 ) : null}
               </div>
 
-              {detail.liveCommunity.isCorroborated && provenance === 'community_corroborated' ? (
-                <div className="bg-app-ok px-4 py-3 text-white">
-                  <div className="arche-mono flex items-center gap-2 text-xs font-semibold tracking-[0.05em] uppercase">
-                    <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    <span>
-                      Community-Corroborated ({detail.liveCommunity.shortfallReporters} independent
-                      reports)
-                    </span>
-                  </div>
-                  <p className="arche-mono mt-1 text-xs text-white/90">
-                    3 or more distinct BandWatch consumers logged shortfall hours on this feeder
-                    over the last 7 days.
-                  </p>
+              <div
+                className={cn(
+                  'flex flex-wrap items-center justify-between gap-3 border px-3.5 py-2.5',
+                  detail.liveCommunity.isCorroborated && provenance === 'community_corroborated'
+                    ? 'border-app-ok bg-app-ok text-white'
+                    : provenance === 'live_uncorroborated'
+                      ? 'border-app-expired-border border-l-4 border-l-app-expired bg-app-expired-bg text-app-expired-ink'
+                      : 'border-dashed border-app-baseline-border bg-app-baseline-bg text-app-baseline-ink',
+                )}
+              >
+                <div className="arche-mono flex items-center gap-2 text-xs font-semibold tracking-[0.04em] uppercase">
+                  {detail.liveCommunity.isCorroborated && provenance === 'community_corroborated' ? (
+                    <>
+                      <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        Community-Corroborated ({detail.liveCommunity.shortfallReporters} independent
+                        reports)
+                      </span>
+                    </>
+                  ) : provenance === 'live_uncorroborated' ? (
+                    <>
+                      <Clock className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        Live Reports ({detail.liveCommunity.distinctReporters} of 3 logged)
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Database className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                      <span>Sample Baseline Data</span>
+                    </>
+                  )}
                 </div>
-              ) : provenance === 'live_uncorroborated' ? (
-                <div className="border border-app-expired-border border-l-4 border-l-app-expired bg-app-expired-bg px-4 py-3 text-app-expired-ink">
-                  <div className="arche-mono flex items-center gap-2 text-xs font-semibold tracking-[0.05em] uppercase">
-                    <Clock className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    <span>
-                      Live Reports ({detail.liveCommunity.distinctReporters} of 3 logged)
-                    </span>
-                  </div>
-                  <p className="arche-mono mt-1 text-xs">
-                    Needs 3 independent shortfall reports on this feeder within 7 days to unlock
-                    Community-Corroborated status.
-                  </p>
+
+                <div className="flex items-center gap-1" aria-hidden="true">
+                  {CORROBORATION_SLOTS.map((slot) => {
+                    const active = reporterCount >= slot;
+                    const isCorroborated =
+                      detail.liveCommunity.isCorroborated && provenance === 'community_corroborated';
+                    return (
+                      <span
+                        key={slot}
+                        className={cn(
+                          'bw-num inline-flex h-6 w-6 items-center justify-center border text-[10px] font-semibold',
+                          isCorroborated
+                            ? 'border-white bg-white text-app-ok'
+                            : active
+                              ? 'border-app-expired bg-app-expired text-white'
+                              : 'border-current/35 bg-transparent opacity-55',
+                        )}
+                      >
+                        {slot}
+                      </span>
+                    );
+                  })}
                 </div>
-              ) : (
-                <div className="border border-dashed border-app-baseline-border bg-app-baseline-bg px-4 py-3 text-app-baseline-ink">
-                  <div className="arche-mono flex items-center gap-2 text-xs font-semibold tracking-[0.05em] uppercase">
-                    <Database className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-                    <span>Sample Baseline Data</span>
-                  </div>
-                  <p className="arche-mono mt-1 text-xs">
-                    Pre-loaded historical/baseline reference for demonstration. Log today&apos;s
-                    power hours on the right to start live community corroboration.
-                  </p>
-                </div>
-              )}
+              </div>
             </div>
 
-            <div className="relative grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="border border-dashed border-arche-line bg-arche-bg p-3.5">
-                <p className="arche-mono text-[11px] font-medium tracking-[0.04em] text-app-muted uppercase">
-                  Promised (Band {detail.feeder.band})
-                </p>
-                <p className="bw-num mt-1.5 text-2xl font-semibold text-arche-ink">
-                  {promisedHours.toFixed(1)}h / day
-                </p>
+            <div className="relative space-y-3">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="border border-dashed border-arche-line bg-arche-bg p-3">
+                  <p className="arche-mono text-[10px] text-app-faint uppercase">Promised</p>
+                  <p className="bw-num mt-1 text-xl font-semibold text-arche-ink sm:text-2xl">
+                    {promisedHours.toFixed(1)}h
+                  </p>
+                </div>
+
+                <div className="border border-dashed border-arche-line bg-arche-bg p-3">
+                  <p className="arche-mono text-[10px] text-app-faint uppercase">
+                    {detail.liveCommunity.avgHours !== null ? 'Live Avg' : 'Baseline'}
+                  </p>
+                  <p
+                    className={cn(
+                      'bw-num mt-1 text-xl font-semibold sm:text-2xl',
+                      activeAvgHours < promisedHours ? 'text-app-alert' : 'text-app-ok',
+                    )}
+                  >
+                    {activeAvgHours.toFixed(1)}h
+                  </p>
+                </div>
+
+                <div className="border border-dashed border-arche-line bg-arche-bg p-3">
+                  <p className="arche-mono text-[10px] text-app-faint uppercase">Shortfall</p>
+                  <p
+                    className={cn(
+                      'bw-num mt-1 text-xl font-semibold sm:text-2xl',
+                      dailyShortfall > 0 ? 'text-app-alert' : 'text-app-ok',
+                    )}
+                  >
+                    {dailyShortfall > 0 ? `-${dailyShortfall.toFixed(1)}h` : '0.0h'}
+                  </p>
+                </div>
               </div>
 
-              <div className="border border-dashed border-arche-line bg-arche-bg p-3.5">
-                <p className="arche-mono text-[11px] font-medium tracking-[0.04em] text-app-muted uppercase">
-                  {detail.liveCommunity.avgHours !== null
-                    ? 'Live Feeder Avg'
-                    : 'Baseline Feeder Avg'}
-                </p>
-                <p
-                  className={cn(
-                    'bw-num mt-1.5 text-2xl font-semibold',
-                    activeAvgHours < promisedHours ? 'text-app-alert' : 'text-app-ok',
-                  )}
-                >
-                  {activeAvgHours.toFixed(1)}h / day
-                </p>
-              </div>
-
-              <div className="border border-dashed border-arche-line bg-arche-bg p-3.5">
-                <p className="arche-mono text-[11px] font-medium tracking-[0.04em] text-app-muted uppercase">
-                  Daily Shortfall
-                </p>
-                <p
-                  className={cn(
-                    'bw-num mt-1.5 text-2xl font-semibold',
-                    dailyShortfall > 0 ? 'text-app-alert' : 'text-app-ok',
-                  )}
-                >
-                  {dailyShortfall > 0 ? `-${dailyShortfall.toFixed(1)}h / day` : '0.0h'}
-                </p>
-              </div>
+              <HourBlockMeter
+                hours={activeAvgHours}
+                threshold={promisedHours}
+                tone={activeAvgHours < promisedHours ? 'alert' : 'ok'}
+              />
             </div>
 
             <div className="relative">
@@ -549,104 +565,80 @@ export function FeederSupplyTracker({
           </section>
 
           {detail.remedy && detail.remedy.dailyShortfallHours > 0 ? (
-            <section aria-labelledby="remedies-heading" className="space-y-3">
-              <h3
-                id="remedies-heading"
-                className="font-serif text-[1.625rem] leading-[1.1] font-normal text-arche-ink"
-              >
-                Band A Shortfall Remedy Eligibility
-              </h3>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="relative space-y-2.5 bg-arche-surface p-5">
-                  <ArcheSquare className="pointer-events-none" />
-                  <div className="relative flex items-center gap-2 text-arche-accent">
-                    <TrendingDown className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <h4 className="font-serif text-xl font-normal text-arche-ink">
-                      Band Downgrade Eligibility
-                    </h4>
-                  </div>
-                  <p className="arche-mono relative text-xs leading-relaxed text-app-muted">
-                    Sustained delivery below 20h/day qualifies this feeder for downgrade from{' '}
-                    <span className="font-semibold text-arche-ink">Band A</span> to{' '}
-                    <span className="font-semibold text-arche-ink">Band {targetBand}</span>.
-                  </p>
-                  <p className="bw-num relative border border-dashed border-arche-accent bg-app-wash px-3 py-2 text-sm font-semibold text-arche-accent">
-                    {formatNaira(bandARateExVat)}/kWh → {formatNaira(targetRateExVat)}/kWh ex-VAT
-                  </p>
-                  <p className="arche-mono relative text-xs text-app-faint">
-                    Verify against active NERC or State Regulatory Order at submission.
-                  </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="relative space-y-2 bg-arche-surface p-4">
+                <ArcheSquare className="pointer-events-none" />
+                <div className="relative flex items-center gap-2 text-arche-accent">
+                  <TrendingDown className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="arche-mono text-xs font-semibold uppercase">
+                    Band A → Band {targetBand}
+                  </span>
                 </div>
-
-                <div className="relative space-y-2.5 bg-arche-surface p-5">
-                  <ArcheSquare tone="alert" className="pointer-events-none" />
-                  <div className="relative flex items-center gap-2 text-app-alert-ink">
-                    <AlertTriangle className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <h4 className="font-serif text-xl font-normal text-arche-ink">
-                      20% Shortfall Compensation Credit
-                    </h4>
-                  </div>
-                  <p className="arche-mono relative text-xs leading-relaxed text-app-muted">
-                    Modeled on{' '}
-                    <span className="font-semibold text-arche-ink">Directive No. NERC/2026/002</span>{' '}
-                    for Band A delivery under 18h/day:
-                  </p>
-                  <p className="bw-num relative border border-app-alert-border bg-app-alert-bg px-3 py-2 text-base font-semibold text-app-alert">
-                    Est. {formatNaira(detail.remedy.estimatedCreditNaira)} (
-                    {detail.remedy.estimatedCreditKwh.toFixed(1)} kWh)
-                  </p>
-                  <p className="arche-mono relative text-xs leading-relaxed text-app-muted">
-                    {detail.remedy.antiDebtOffsetNotice}
-                  </p>
-                </div>
+                <p className="bw-num relative border border-dashed border-arche-accent bg-app-wash px-3 py-2 text-sm font-semibold text-arche-accent">
+                  {formatNaira(bandARateExVat)} → {formatNaira(targetRateExVat)}/kWh
+                </p>
               </div>
-            </section>
+
+              <div className="relative space-y-2 bg-arche-surface p-4">
+                <ArcheSquare tone="alert" className="pointer-events-none" />
+                <div className="relative flex items-center gap-2 text-app-alert-ink">
+                  <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="arche-mono text-xs font-semibold uppercase">
+                    20% Credit · NERC/2026/002
+                  </span>
+                </div>
+                <p className="bw-num relative border border-app-alert-border bg-app-alert-bg px-3 py-2 text-sm font-semibold text-app-alert">
+                  {formatNaira(detail.remedy.estimatedCreditNaira)} (
+                  {detail.remedy.estimatedCreditKwh.toFixed(1)} kWh)
+                </p>
+              </div>
+            </div>
           ) : null}
 
           <AdministrativeDisclaimer />
         </div>
 
-        <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-5">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-5">
           <section
             aria-labelledby="log-power-heading"
-            className="relative space-y-5 bg-arche-surface p-5 sm:p-6"
+            className="relative space-y-4 bg-arche-surface p-4 sm:p-6"
           >
             <ArcheSquare className="pointer-events-none" />
 
-            <div className="relative space-y-1.5">
-              <ArcheEyebrow text="LIVE DAILY POWER LOGGER · NO LOGIN" />
-              <h3
-                id="log-power-heading"
-                className="font-serif text-[1.625rem] leading-[1.1] font-normal text-arche-ink"
-              >
-                How many hours of light did you get in the last 24 hours?
-              </h3>
-            </div>
-
-            <div className="relative flex flex-col items-center border border-dashed border-arche-line bg-arche-bg p-4 text-center">
-              <p className="bw-num text-4xl font-semibold text-arche-ink">
-                {hoursInput.toFixed(1)} hours
-              </p>
-              <ArcheBadge
-                tone={hoursInput < promisedHours ? 'alert' : 'ok'}
-                className="mt-2.5"
-              >
-                {hoursInput < promisedHours
-                  ? `Below ${promisedHours}h Band ${detail.feeder.band} threshold`
-                  : `Meets ${promisedHours}h Band ${detail.feeder.band} minimum`}
+            <div className="relative flex items-center justify-between gap-2">
+              <div className="space-y-1">
+                <ArcheEyebrow text="LOG 24H POWER" />
+                <h3
+                  id="log-power-heading"
+                  className="font-serif text-[1.5rem] leading-[1.08] font-normal text-arche-ink"
+                >
+                  Hours Today
+                </h3>
+              </div>
+              <ArcheBadge tone={hoursInput < promisedHours ? 'alert' : 'ok'}>
+                {hoursInput < promisedHours ? `< ${promisedHours}h` : `>= ${promisedHours}h`}
               </ArcheBadge>
             </div>
 
-            <div className="relative space-y-2">
+            <div className="relative space-y-2.5 border border-dashed border-arche-line bg-arche-bg p-4 text-center">
+              <p className="bw-num text-4xl font-semibold text-arche-ink">
+                {hoursInput.toFixed(1)}h
+                <span className="text-base font-normal text-app-faint"> / 24h</span>
+              </p>
+              <HourBlockMeter
+                hours={hoursInput}
+                threshold={promisedHours}
+                tone={hoursInput < promisedHours ? 'alert' : 'ok'}
+              />
+            </div>
+
+            <div className="relative space-y-1.5">
               <label htmlFor="daily-hours-slider" className="sr-only">
                 Hours of electricity supplied in the last 24 hours
               </label>
               <div className="relative py-3">
                 <div className="pointer-events-none absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 overflow-hidden border border-dashed border-arche-line bg-arche-bg">
-                  <div
-                    style={{ width: `${sliderPercent}%` }}
-                    className="h-full bg-arche-accent"
-                  />
+                  <div style={{ width: `${sliderPercent}%` }} className="h-full bg-arche-accent" />
                 </div>
                 <input
                   id="daily-hours-slider"
@@ -664,21 +656,7 @@ export function FeederSupplyTracker({
                 />
               </div>
 
-              <div className="bw-num flex items-center justify-between text-xs text-app-faint">
-                <span>0h</span>
-                <span>6h</span>
-                <span>12h</span>
-                <span>18h</span>
-                <span className="font-semibold text-arche-ink">20h</span>
-                <span>24h</span>
-              </div>
-            </div>
-
-            <div className="relative space-y-1.5">
-              <p className="arche-mono text-xs font-semibold tracking-[0.04em] text-app-muted uppercase">
-                Quick-tap presets:
-              </p>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                 {HOUR_PRESETS.map((preset) => {
                   const selected = hoursInput === preset;
                   return (
@@ -688,7 +666,7 @@ export function FeederSupplyTracker({
                       onClick={() => setHoursInput(preset)}
                       aria-pressed={selected}
                       className={cn(
-                        'bw-num min-h-[44px] min-w-[44px] border text-sm font-semibold transition-colors',
+                        'bw-num min-h-[44px] min-w-[44px] border text-xs font-semibold transition-colors',
                         selected
                           ? 'border-arche-accent bg-arche-accent text-white'
                           : 'border-dashed border-arche-line bg-arche-bg text-arche-ink hover:bg-app-wash',
@@ -714,7 +692,7 @@ export function FeederSupplyTracker({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Logging Power Hours…</span>
+                  <span>Logging…</span>
                 </>
               ) : (
                 <span>Log Today&apos;s Power Hours</span>
@@ -725,9 +703,9 @@ export function FeederSupplyTracker({
               <div
                 role="status"
                 aria-live="polite"
-                className="arche-mono relative flex items-start gap-2.5 border border-app-ok-border border-l-4 border-l-app-ok bg-app-ok-bg p-3 text-xs text-app-ok-ink"
+                className="arche-mono relative flex items-center gap-2 border border-app-ok-border border-l-4 border-l-app-ok bg-app-ok-bg p-3 text-xs text-app-ok-ink"
               >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>{statusToast}</span>
               </div>
             ) : null}
@@ -735,14 +713,14 @@ export function FeederSupplyTracker({
             {submitError ? (
               <div
                 role="alert"
-                className="arche-mono relative flex items-start gap-2.5 border border-app-alert-border border-l-4 border-l-app-alert bg-app-alert-bg p-3 text-xs text-app-alert-ink"
+                className="arche-mono relative flex items-center gap-2 border border-app-alert-border border-l-4 border-l-app-alert bg-app-alert-bg p-3 text-xs text-app-alert-ink"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>{submitError}</span>
               </div>
             ) : null}
 
-            <div className="relative border-t border-dashed border-arche-line pt-4">
+            <div className="relative border-t border-dashed border-arche-line pt-3.5">
               <button
                 type="button"
                 onClick={() => onIncludeSupplyInComplaint(detail)}

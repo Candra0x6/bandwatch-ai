@@ -1,53 +1,42 @@
 'use client';
 
 import {
-  ArrowRight,
-  FileText,
+  ArrowUpRight,
   Landmark,
   OctagonAlert,
-  Receipt,
   Scale,
   TriangleAlert,
 } from 'lucide-react';
 import type { SampleCaseId } from '@/contracts';
 import { formatNaira, type SampleCaseDefinition } from '@/lib/domain';
 import { cn } from '@/lib/client/cn';
-import { ArcheBadge, ArcheEyebrow, ArcheSquare } from './ArchePrimitives';
+import {
+  ArcheBadge,
+  ArcheEyebrow,
+  ArcheSquare,
+  HourBlockMeter,
+  SplitComparisonBar,
+} from './ArchePrimitives';
 
 export interface SampleCaseCardsProps {
   readonly samples: readonly SampleCaseDefinition[];
   readonly onSelectSample: (sampleId: SampleCaseId) => void;
 }
 
-function getDocumentChipLabel(sample: SampleCaseDefinition): string {
-  switch (sample.input.documentType) {
-    case 'ESTIMATED_BILL':
-      return 'Estimated Paper Bill';
-    case 'PREPAID_RECEIPT':
-      return 'Prepaid Token Receipt';
-    case 'PREPAID_SMS':
-      return 'Prepaid SMS Slip';
-    case 'POSTPAID_METERED':
-      return 'Postpaid Metered Bill';
-  }
-}
-
 export function SampleCaseCards({ samples, onSelectSample }: SampleCaseCardsProps) {
   return (
-    <section id="sample-cases" aria-labelledby="sample-cases-heading" className="space-y-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <ArcheEyebrow text="INSTANT SAMPLE MODE · ZERO UPLOAD REQUIRED" />
+    <section id="sample-cases" aria-labelledby="sample-cases-heading" className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="space-y-1.5">
+          <ArcheEyebrow text="1-TAP LIVE DEMO" />
           <h2
             id="sample-cases-heading"
-            className="font-serif text-[1.875rem] leading-[1.06] font-normal tracking-[-0.02em] text-arche-ink sm:text-[2.5rem]"
+            className="font-serif text-[1.75rem] leading-[1.05] font-normal tracking-[-0.02em] text-arche-ink sm:text-[2.25rem]"
           >
-            Inspect a real Nigerian billing audit in 1 tap
+            Inspect a Live Audit
           </h2>
         </div>
-        <p className="arche-mono text-xs text-app-muted sm:text-sm">
-          Live deterministic math + pre-cached 5-language audio
-        </p>
+        <ArcheBadge tone="neutral">3 PERSONAS · 5-LANG AUDIO</ArcheBadge>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -58,13 +47,16 @@ export function SampleCaseCards({ samples, onSelectSample }: SampleCaseCardsProp
             ? sample.verdict.jurisdictionStage2.acronym ?? 'State Regulator'
             : sample.verdict.jurisdictionStage2.authorityName;
 
+          const fairAmount = sample.verdict.moneySummary.regulatedOrFairValueNaira;
+          const varianceAmount = sample.verdict.moneySummary.varianceNaira;
+
           return (
             <button
               key={sample.id}
               type="button"
               onClick={() => onSelectSample(sample.id)}
               className={cn(
-                'arche-hover group relative flex min-h-[240px] w-full flex-col justify-between border-l-4 bg-arche-surface p-5 text-left transition-colors hover:bg-app-wash/40',
+                'arche-hover group relative flex min-h-[210px] w-full flex-col justify-between border-l-4 bg-arche-surface p-5 text-left transition-colors hover:bg-app-wash/45',
                 isRed ? 'border-l-app-alert' : 'border-l-app-expired',
               )}
             >
@@ -73,7 +65,7 @@ export function SampleCaseCards({ samples, onSelectSample }: SampleCaseCardsProp
                 className="pointer-events-none"
               />
 
-              <div className="relative space-y-3.5">
+              <div className="relative space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <ArcheBadge tone={isRed ? 'alert' : 'expired'}>
                     {isRed ? (
@@ -85,77 +77,62 @@ export function SampleCaseCards({ samples, onSelectSample }: SampleCaseCardsProp
                   </ArcheBadge>
 
                   <ArcheBadge tone="neutral">
-                    {sample.input.disco} · {sample.input.state}
+                    {sample.input.disco} · Band {sample.input.serviceBand}
                   </ArcheBadge>
                 </div>
 
-                <div>
-                  <h3 className="font-serif text-[1.75rem] leading-[1.08] font-normal tracking-[-0.02em] text-arche-ink">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="font-serif text-[1.75rem] leading-[1.05] font-normal tracking-[-0.02em] text-arche-ink">
                     {sample.personaName}
                   </h3>
-                  <p className="arche-mono mt-1 text-xs text-app-muted">{sample.personaRole}</p>
+                  <span className="arche-mono shrink-0 text-[11px] text-app-faint uppercase">
+                    {sample.input.state}
+                  </span>
                 </div>
 
-                <div className="border border-dashed border-arche-line bg-arche-bg p-3.5">
-                  <div className="arche-mono flex items-center justify-between gap-2 text-[11px] text-app-muted uppercase">
-                    <span className="inline-flex items-center gap-1.5 font-medium">
-                      {sample.input.documentType === 'ESTIMATED_BILL' ? (
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Receipt className="h-3.5 w-3.5 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                      <span>{getDocumentChipLabel(sample)}</span>
-                    </span>
-                    <span className="bw-num font-semibold text-arche-ink">
-                      Band {sample.input.serviceBand}
-                    </span>
-                  </div>
-
-                  {sample.id === 'tunde' && sample.verdict.bandARemedy ? (
-                    <div className="mt-2.5 space-y-1">
-                      <p className="bw-num text-xl font-semibold text-app-alert">
-                        {sample.verdict.bandARemedy.avgLoggedHours.toFixed(1)}h / 20h daily
-                      </p>
-                      <p className="arche-mono text-xs text-app-muted">
-                        Billed{' '}
-                        <span className="bw-num font-medium text-arche-ink">
-                          {formatNaira(sample.verdict.appliedTariffExVat)}/kWh
-                        </span>{' '}
-                        · Est. credit{' '}
-                        <span className="bw-num font-semibold text-arche-accent">
-                          {formatNaira(sample.verdict.bandARemedy.estimatedCreditNaira)}
-                        </span>
-                      </p>
+                {sample.id === 'tunde' && sample.verdict.bandARemedy ? (
+                  <div className="space-y-2 border border-dashed border-arche-line bg-arche-bg p-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="bw-num text-2xl font-semibold text-app-alert">
+                        {sample.verdict.bandARemedy.avgLoggedHours.toFixed(1)}h
+                        <span className="text-xs font-normal text-app-faint"> / 20h</span>
+                      </span>
+                      <span className="bw-num text-xs font-semibold text-arche-accent">
+                        +{formatNaira(sample.verdict.bandARemedy.estimatedCreditNaira)}
+                      </span>
                     </div>
-                  ) : (
-                    <div className="mt-2.5 space-y-1">
-                      <p
+                    <HourBlockMeter
+                      hours={sample.verdict.bandARemedy.avgLoggedHours}
+                      threshold={20}
+                      tone="alert"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2 border border-dashed border-arche-line bg-arche-bg p-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
                         className={cn(
-                          'bw-num text-xl font-semibold',
+                          'bw-num text-2xl font-semibold',
                           isRed ? 'text-app-alert' : 'text-app-expired-ink',
                         )}
                       >
-                        {formatNaira(sample.verdict.moneySummary.varianceNaira)}{' '}
-                        <span className="arche-mono text-xs font-medium uppercase">
-                          {sample.id === 'amina' ? 'over NERC cap' : 'deducted'}
-                        </span>
-                      </p>
-                      <p className="arche-mono text-xs text-app-muted">
-                        {sample.verdict.moneySummary.billedOrPaidLabel}:{' '}
-                        <span className="bw-num font-medium text-arche-ink">
-                          {formatNaira(sample.verdict.moneySummary.billedOrPaidNaira)}
-                        </span>{' '}
-                        vs{' '}
-                        <span className="bw-num font-medium text-arche-accent">
-                          {formatNaira(sample.verdict.moneySummary.regulatedOrFairValueNaira)}
-                        </span>
-                      </p>
+                        {formatNaira(varianceAmount)}
+                      </span>
+                      <span className="bw-num text-xs text-app-faint">
+                        {formatNaira(fairAmount)} / {formatNaira(sample.verdict.moneySummary.billedOrPaidNaira)}
+                      </span>
                     </div>
-                  )}
-                </div>
+                    <SplitComparisonBar
+                      segments={[
+                        { value: fairAmount, tone: 'accent' },
+                        { value: varianceAmount, tone: isRed ? 'alert' : 'hatch' },
+                      ]}
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-arche-line pt-3">
+              <div className="relative mt-4 flex items-center justify-between gap-2 border-t border-dashed border-arche-line pt-3">
                 <ArcheBadge tone={isStateRegulator ? 'accent' : 'neutral'}>
                   {isStateRegulator ? (
                     <Landmark className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -165,9 +142,9 @@ export function SampleCaseCards({ samples, onSelectSample }: SampleCaseCardsProp
                   <span>{stage2Badge}</span>
                 </ArcheBadge>
 
-                <span className="arche-mono inline-flex items-center gap-1 text-xs font-semibold tracking-[0.03em] text-arche-accent uppercase group-hover:underline">
-                  <span>Inspect full audit &amp; audio</span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="arche-mono inline-flex items-center gap-1 text-xs font-semibold tracking-[0.04em] text-arche-accent uppercase">
+                  <span>Open</span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 </span>
               </div>
             </button>

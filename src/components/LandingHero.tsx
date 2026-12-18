@@ -2,13 +2,13 @@
 
 import {
   Activity,
+  Calculator,
   Camera,
-  CheckCircle2,
+  FileDown,
   FileSearch,
-  ShieldCheck,
   Volume2,
 } from 'lucide-react';
-import { ArcheEyebrow, ArcheSquare } from './ArchePrimitives';
+import { ArcheEyebrow, ArcheSquare, HourBlockMeter } from './ArchePrimitives';
 
 export interface LandingHeroProps {
   readonly onAuditMyBill: () => void;
@@ -16,32 +16,34 @@ export interface LandingHeroProps {
   readonly onOpenSupplyTracker: () => void;
 }
 
+const FLOW_TILES = [
+  { step: '01', label: 'SNAP BILL', icon: Camera },
+  { step: '02', label: 'NERC MATH', icon: Calculator },
+  { step: '03', label: '5-LANG VOICE', icon: Volume2 },
+  { step: '04', label: 'PDF PACK', icon: FileDown },
+] as const;
+
 export function LandingHero({
   onAuditMyBill,
   onJumpToSamples,
   onOpenSupplyTracker,
 }: LandingHeroProps) {
   return (
-    <section className="relative bg-arche-surface p-5 sm:p-8 lg:p-10">
+    <section className="relative bg-arche-surface p-5 sm:p-7 lg:p-9">
       <ArcheSquare className="pointer-events-none" />
 
-      <div className="relative flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-8">
-        <div className="flex flex-col justify-between space-y-6 lg:col-span-8">
-          <div className="space-y-5">
-            <ArcheEyebrow text="NIGERIA ELECTRICITY AUDIT · AEDC · IE · EKEDC + ALL 11 DISCOS" />
+      <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-8">
+        <div className="flex flex-col justify-between space-y-6 lg:col-span-7">
+          <div className="space-y-4">
+            <ArcheEyebrow text="NIGERIA ELECTRICITY AUDIT · ALL 11 DISCOS" />
 
-            <h1 className="font-serif text-[2.375rem] leading-[1.03] font-normal tracking-[-0.03em] text-arche-ink text-balance sm:text-[3.375rem] lg:text-[4.125rem]">
+            <h1 className="font-serif text-[2.25rem] leading-[1.03] font-normal tracking-[-0.03em] text-arche-ink text-balance sm:text-[3.125rem] lg:text-[3.625rem]">
               Overcharged on power or getting less than 20 hours on Band A? Audit your bill in 60 seconds.
             </h1>
-
-            <p className="arche-mono max-w-2xl text-sm leading-relaxed text-arche-ink-70 sm:text-base">
-              Snap your estimated bill or prepaid token receipt. See exact Naira overcharges, hear it
-              in 5 Nigerian languages, and download a ready-to-send DisCo or regulator complaint.
-            </p>
           </div>
 
           <div className="space-y-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={onAuditMyBill}
@@ -71,63 +73,79 @@ export function LandingHero({
               </button>
             </div>
 
-            <ul className="arche-mono flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-dashed border-arche-line pt-4 text-xs text-app-muted">
-              <li className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                <span>No account needed</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                <span>Photos never stored</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                <span>Deterministic NERC math</span>
-              </li>
-              <li className="inline-flex items-center gap-1.5">
-                <Volume2 className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                <span>Pidgin, Yorùbá, Hausa, Igbo &amp; English audio</span>
-              </li>
-            </ul>
+            <div
+              aria-hidden="true"
+              className="grid grid-cols-2 gap-2 border-t border-dashed border-arche-line pt-4 sm:grid-cols-4"
+            >
+              {FLOW_TILES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.step}
+                    className="flex items-center gap-2 border border-dashed border-arche-line bg-arche-bg px-2.5 py-2"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} />
+                    <div className="min-w-0">
+                      <p className="bw-num text-[10px] text-app-faint">{item.step}</p>
+                      <p className="arche-mono truncate text-[11px] font-semibold text-arche-ink">
+                        {item.label}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
         <aside
           aria-label="Verified NERC baseline benchmarks"
-          className="relative flex flex-col justify-between bg-arche-accent p-5 text-white sm:p-6 lg:col-span-4"
+          className="relative flex flex-col justify-between gap-5 bg-arche-accent p-5 text-white sm:p-6 lg:col-span-5"
         >
           <ArcheSquare tone="white" className="pointer-events-none" />
 
-          <div className="relative space-y-4">
-            <ArcheEyebrow text="VERIFIED REGULATORY BENCHMARKS" tone="white" />
-
-            <dl className="arche-mono divide-y divide-dashed divide-white/30 text-xs sm:text-[13px]">
-              <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-white/80">Band A Baseline (Ex-VAT)</dt>
-                <dd className="bw-num font-semibold text-white">₦209.50/kWh</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-white/80">Band A Minimum Supply</dt>
-                <dd className="bw-num font-semibold text-white">20.0h / day</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-white/80">Statutory Power VAT</dt>
-                <dd className="bw-num font-semibold text-white">7.5%</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-white/80">DisCo CCU Resolution</dt>
-                <dd className="bw-num font-semibold text-white">15 work days</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 pt-3">
-                <dt className="text-white/80">Escalation Coverage</dt>
-                <dd className="bw-num font-semibold text-white">17 SERCs + NERC</dd>
-              </div>
-            </dl>
+          <div className="relative space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <ArcheEyebrow text="BAND A FLOOR" tone="white" />
+              <span className="bw-num text-sm font-semibold text-white">20.0h / 24h</span>
+            </div>
+            <HourBlockMeter hours={20} threshold={20} tone="white" />
           </div>
 
-          <p className="arche-mono relative mt-6 border-t border-dashed border-white/30 pt-3 text-[11px] tracking-[0.04em] text-white/75 uppercase">
-            ORDER NO. NERC/307/2022 · MYTO &amp; CPR 2023
-          </p>
+          <dl className="relative grid grid-cols-2 gap-2.5">
+            <div className="border border-dashed border-white/35 bg-white/8 p-3">
+              <dt className="arche-mono text-[10px] tracking-[0.06em] text-white/75 uppercase">
+                BAND A / kWh
+              </dt>
+              <dd className="bw-num mt-1 text-xl font-semibold text-white sm:text-2xl">
+                ₦209.50
+              </dd>
+            </div>
+            <div className="border border-dashed border-white/35 bg-white/8 p-3">
+              <dt className="arche-mono text-[10px] tracking-[0.06em] text-white/75 uppercase">
+                POWER VAT
+              </dt>
+              <dd className="bw-num mt-1 text-xl font-semibold text-white sm:text-2xl">
+                7.5%
+              </dd>
+            </div>
+            <div className="border border-dashed border-white/35 bg-white/8 p-3">
+              <dt className="arche-mono text-[10px] tracking-[0.06em] text-white/75 uppercase">
+                CCU SLA
+              </dt>
+              <dd className="bw-num mt-1 text-xl font-semibold text-white sm:text-2xl">
+                15d
+              </dd>
+            </div>
+            <div className="border border-dashed border-white/35 bg-white/8 p-3">
+              <dt className="arche-mono text-[10px] tracking-[0.06em] text-white/75 uppercase">
+                SERCs + NERC
+              </dt>
+              <dd className="bw-num mt-1 text-xl font-semibold text-white sm:text-2xl">
+                17 + 19
+              </dd>
+            </div>
+          </dl>
         </aside>
       </div>
     </section>

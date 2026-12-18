@@ -39,36 +39,34 @@ export function SupplyBenchmarkChart({ detail }: SupplyBenchmarkChartProps) {
   const compensationLinePercent = (18 / 24) * 100;
 
   return (
-    <div className="space-y-3">
-      <div className="arche-mono flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold tracking-[0.04em] text-arche-ink uppercase">
-          {hasLiveDaily
-            ? '7-Day Live Community Supply History (Hours/Day)'
-            : '7-Day Sample Baseline Supply Reference (Hours/Day)'}
+    <div className="space-y-2.5">
+      <div className="arche-mono flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase">
+        <span className="font-semibold text-arche-ink">
+          {hasLiveDaily ? '7-Day Live Supply' : '7-Day Baseline'}
         </span>
-        <div className="flex flex-wrap items-center gap-3 text-app-muted">
+        <div className="flex flex-wrap items-center gap-3 text-app-faint">
           {hasLiveDaily ? (
             <>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 bg-app-ok" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 bg-app-ok" aria-hidden="true" />
                 <span>&gt;= {promisedHours}h</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 bg-app-expired" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 bg-app-expired" aria-hidden="true" />
                 <span>18–19.9h</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 bg-app-alert" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 bg-app-alert" aria-hidden="true" />
                 <span>&lt; 18h</span>
               </span>
             </>
           ) : (
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="bw-baseline-hatch h-2.5 w-4 border border-app-baseline-border"
+                className="bw-baseline-hatch h-2 w-3.5 border border-app-baseline-border"
                 aria-hidden="true"
               />
-              <span>Sample Baseline Data</span>
+              <span>Baseline</span>
             </span>
           )}
         </div>
@@ -76,15 +74,15 @@ export function SupplyBenchmarkChart({ detail }: SupplyBenchmarkChartProps) {
 
       <div
         aria-hidden="true"
-        className="relative border border-dashed border-arche-line bg-arche-bg px-3 pt-9 pb-3 sm:px-4"
+        className="relative border border-dashed border-arche-line bg-arche-bg px-3 pt-8 pb-3 sm:px-4"
       >
         <div className="relative h-52 w-full">
           <div
             style={{ bottom: `${thresholdPercent}%` }}
             className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-arche-ink"
           >
-            <span className="bw-num absolute -top-6 right-0 bg-arche-ink px-2 py-0.5 text-[11px] font-semibold text-white uppercase">
-              {promisedHours}h Band {detail.feeder.band} Minimum
+            <span className="bw-num absolute -top-6 right-0 bg-arche-ink px-2 py-0.5 text-[10px] font-semibold text-white uppercase">
+              {promisedHours}h MIN
             </span>
           </div>
 
@@ -94,7 +92,7 @@ export function SupplyBenchmarkChart({ detail }: SupplyBenchmarkChartProps) {
               className="pointer-events-none absolute inset-x-0 border-t border-dotted border-app-expired"
             >
               <span className="bw-num absolute -top-4 left-0 text-[10px] font-semibold text-app-expired-ink uppercase">
-                18h 20% credit threshold
+                18h CREDIT
               </span>
             </div>
           ) : null}

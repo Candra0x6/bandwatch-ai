@@ -61,9 +61,7 @@ export function BillScanner({
         if (error instanceof DocumentPreparationError) {
           setErrorMessage(error.message);
         } else {
-          setErrorMessage(
-            'Could not prepare this document in your browser. Try a clearer photo or enter your bill numbers manually.',
-          );
+          setErrorMessage('Could not prepare document. Retake photo or enter numbers manually.');
         }
         return;
       }
@@ -88,7 +86,7 @@ export function BillScanner({
             'error' in rawBody &&
             typeof (rawBody as { error?: { message?: unknown } }).error?.message === 'string'
               ? (rawBody as { error: { message: string } }).error.message
-              : 'We could not read the Naira figures clearly from this bill.';
+              : 'Could not read Naira figures clearly.';
           setScanStage('error');
           setErrorMessage(message);
           return;
@@ -97,9 +95,7 @@ export function BillScanner({
         const parsed = ExtractResponseSchema.safeParse(rawBody);
         if (!parsed.success) {
           setScanStage('error');
-          setErrorMessage(
-            'Bill scan returned incomplete fields. You can retake a clearer photo or enter the bill numbers manually.',
-          );
+          setErrorMessage('Incomplete bill scan. Retake photo or enter numbers manually.');
           return;
         }
 
@@ -108,9 +104,7 @@ export function BillScanner({
         setScanStage('idle');
       } catch {
         setScanStage('error');
-        setErrorMessage(
-          'Network or AI vision service is temporarily unavailable. Enter your bill numbers manually below to run the exact NERC calculation immediately.',
-        );
+        setErrorMessage('Vision service offline. Enter numbers manually below.');
       }
     },
     [onDocumentPrepared, onExtractionComplete],
@@ -139,43 +133,45 @@ export function BillScanner({
   const scanSteps = [
     {
       id: 'compressing',
-      label: 'Compressing photo & stripping EXIF/GPS in browser',
+      label: 'Strip EXIF & Compress',
       done: scanStage === 'extracting' || scanStage === 'preparing',
       active: scanStage === 'compressing',
     },
     {
       id: 'extracting',
-      label: 'Reading DisCo, service band & Naira figures',
+      label: 'Extract DisCo & Naira',
       done: scanStage === 'preparing',
       active: scanStage === 'extracting',
     },
     {
       id: 'preparing',
-      label: 'Preparing editable review card',
+      label: 'Load Audit Form',
       done: false,
       active: scanStage === 'preparing',
     },
   ] as const;
 
   return (
-    <section
-      aria-labelledby="scanner-heading"
-      className="relative bg-arche-surface p-5 sm:p-7"
-    >
+    <section aria-labelledby="scanner-heading" className="relative bg-arche-surface p-5 sm:p-6">
       <ArcheSquare className="pointer-events-none" />
 
-      <div className="relative space-y-2">
-        <ArcheEyebrow text="STEP 1 · UPLOAD OR SNAP BILL / PREPAID RECEIPT" />
-        <h2
-          id="scanner-heading"
-          className="font-serif text-[1.875rem] leading-[1.08] font-normal tracking-[-0.02em] text-arche-ink sm:text-[2.375rem]"
-        >
-          Scan your Nigerian electricity bill or token slip
-        </h2>
-        <p className="arche-mono text-xs leading-relaxed text-app-muted sm:text-sm">
-          Works with AEDC, Ikeja Electric, Eko Electric, and all Nigerian DisCo estimated bills,
-          thermal prepaid receipts, OPay/bank token SMS screenshots, or PDF statements.
-        </p>
+      <div className="relative flex flex-wrap items-end justify-between gap-2">
+        <div className="space-y-1.5">
+          <ArcheEyebrow text="01 · SCAN BILL OR TOKEN" />
+          <h2
+            id="scanner-heading"
+            className="font-serif text-[1.75rem] leading-[1.06] font-normal tracking-[-0.02em] text-arche-ink sm:text-[2.25rem]"
+          >
+            Snap or Drop Your Bill
+          </h2>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <ArcheBadge tone="neutral">JPG · PNG · PDF</ArcheBadge>
+          <ArcheBadge tone="accent">
+            <Shield className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>EXIF Stripped</span>
+          </ArcheBadge>
+        </div>
       </div>
 
       <input
@@ -200,42 +196,44 @@ export function BillScanner({
         <div
           role="status"
           aria-live="polite"
-          className="relative mt-5 border border-dashed border-arche-accent bg-app-wash p-5"
+          className="relative mt-4 border border-dashed border-arche-accent bg-app-wash p-4"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             {uploadedDoc?.previewUrl ? (
-              <div className="relative h-28 w-28 shrink-0 overflow-hidden border border-dashed border-arche-line bg-arche-bg">
+              <div className="relative h-24 w-24 shrink-0 overflow-hidden border border-dashed border-arche-line bg-arche-bg">
                 <Image
                   src={uploadedDoc.previewUrl}
                   alt="Uploaded electricity bill preview"
-                  width={112}
-                  height={112}
+                  width={96}
+                  height={96}
                   unoptimized
-                  className="h-full w-full object-cover opacity-65"
+                  className="h-full w-full object-cover opacity-70"
                 />
               </div>
             ) : null}
 
             <div className="flex-1 space-y-3">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <Loader2
                   className="h-5 w-5 animate-spin text-arche-accent motion-reduce:animate-none"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <p className="font-serif text-xl font-normal text-arche-ink">
-                  Auditing your bill document…
-                </p>
+                <p className="font-serif text-xl font-normal text-arche-ink">Scanning…</p>
               </div>
-              <ol className="arche-mono space-y-2 text-xs sm:text-sm">
+              <ol className="arche-mono grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
                 {scanSteps.map((step, index) => (
-                  <li key={step.id} className="flex items-center gap-2.5">
+                  <li
+                    key={step.id}
+                    className={cn(
+                      'flex items-center gap-2 border p-2',
+                      step.active && 'border-arche-accent bg-arche-surface font-semibold text-arche-ink',
+                      step.done && 'border-app-ok-border bg-app-ok-bg text-app-ok-ink',
+                      !step.active && !step.done && 'border-dashed border-arche-line text-app-faint',
+                    )}
+                  >
                     {step.done ? (
-                      <CheckCircle2
-                        className="h-4 w-4 shrink-0 text-app-ok"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-app-ok" strokeWidth={2} aria-hidden="true" />
                     ) : step.active ? (
                       <Loader2
                         className="h-4 w-4 shrink-0 animate-spin text-arche-accent motion-reduce:animate-none"
@@ -243,19 +241,9 @@ export function BillScanner({
                         aria-hidden="true"
                       />
                     ) : (
-                      <span className="bw-num inline-flex h-5 w-5 shrink-0 items-center justify-center border border-dashed border-arche-line text-[10px] font-semibold text-app-faint">
-                        {index + 1}
-                      </span>
+                      <span className="bw-num font-semibold">0{index + 1}</span>
                     )}
-                    <span
-                      className={cn(
-                        step.active && 'font-semibold text-arche-ink',
-                        step.done && 'text-app-ok-ink',
-                        !step.active && !step.done && 'text-app-faint',
-                      )}
-                    >
-                      {step.label}
-                    </span>
+                    <span className="truncate">{step.label}</span>
                   </li>
                 ))}
               </ol>
@@ -263,129 +251,103 @@ export function BillScanner({
           </div>
         </div>
       ) : (
-        <div className="relative mt-5 space-y-4">
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={cn(
+            'relative mt-4 space-y-3 border border-dashed p-4 transition-colors',
+            isDragging ? 'border-arche-accent bg-app-wash' : 'border-arche-line bg-arche-bg',
+          )}
+        >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => cameraInputRef.current?.click()}
-              className="arche-btn-primary arche-mono inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 bg-arche-ink px-5 text-sm font-semibold tracking-[0.04em] text-white uppercase"
+              className="arche-btn-primary arche-mono flex min-h-[88px] w-full flex-col items-center justify-center gap-2 bg-arche-ink px-5 py-4 text-xs font-semibold tracking-[0.05em] text-white uppercase"
             >
-              <Camera className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Camera className="h-7 w-7 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               <span>Take Photo of Bill</span>
             </button>
 
             <button
               type="button"
               onClick={() => uploadInputRef.current?.click()}
-              className="arche-hover arche-mono relative inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 bg-arche-bg px-5 text-sm font-semibold tracking-[0.04em] text-arche-ink uppercase transition-colors hover:bg-app-wash"
+              className="arche-hover arche-mono relative flex min-h-[88px] w-full flex-col items-center justify-center gap-2 bg-arche-surface px-5 py-4 text-xs font-semibold tracking-[0.05em] text-arche-ink uppercase transition-colors hover:bg-app-wash"
             >
               <ArcheSquare className="pointer-events-none" />
-              <Upload className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
+              <Upload className="h-7 w-7 shrink-0 text-arche-accent" strokeWidth={1.5} aria-hidden="true" />
               <span>Upload Photo or PDF</span>
             </button>
           </div>
 
-          <div
-            onDragOver={(event) => {
-              event.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            className={cn(
-              'hidden border border-dashed p-6 text-center transition-colors md:block',
-              isDragging
-                ? 'border-arche-accent bg-app-wash'
-                : 'border-arche-line bg-arche-bg',
-            )}
-          >
-            <p className="arche-mono text-xs font-semibold tracking-[0.04em] text-arche-ink uppercase">
-              Drag and drop a bill image or DisCo PDF statement here
-            </p>
-            <p className="arche-mono mt-1.5 text-xs text-app-muted">
-              JPG, PNG, WEBP (auto-compressed &lt;= 1&nbsp;MB with EXIF/GPS stripped in browser) or
-              PDF &lt;= 3.5&nbsp;MB
-            </p>
-          </div>
-
           {uploadedDoc ? (
-            <div className="border border-dashed border-arche-line bg-arche-bg p-3.5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  {uploadedDoc.previewUrl ? (
-                    <Image
-                      src={uploadedDoc.previewUrl}
-                      alt="Compressed bill thumbnail"
-                      width={64}
-                      height={64}
-                      unoptimized
-                      className="h-16 w-16 shrink-0 border border-dashed border-arche-line bg-arche-surface object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-dashed border-arche-line bg-arche-surface text-arche-accent">
-                      <FileText className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
-                    </div>
-                  )}
-
-                  <div className="min-w-0 space-y-1.5">
-                    <p className="arche-mono truncate text-sm font-semibold text-arche-ink">
-                      {uploadedDoc.fileName}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-app-muted">
-                      <ArcheBadge tone="neutral">
-                        {uploadedDoc.kind === 'image'
-                          ? `Compressed: ${formatFileSize(uploadedDoc.compressedBytes)}`
-                          : `PDF: ${formatFileSize(uploadedDoc.compressedBytes)}`}
-                      </ArcheBadge>
-                      {uploadedDoc.kind === 'image' ? (
-                        <span className="arche-mono">EXIF &amp; GPS stripped</span>
-                      ) : null}
-                    </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border border-dashed border-arche-line bg-arche-surface p-3">
+              <div className="flex min-w-0 items-center gap-3">
+                {uploadedDoc.previewUrl ? (
+                  <Image
+                    src={uploadedDoc.previewUrl}
+                    alt="Compressed bill thumbnail"
+                    width={52}
+                    height={52}
+                    unoptimized
+                    className="h-13 w-13 shrink-0 border border-dashed border-arche-line bg-arche-bg object-cover"
+                  />
+                ) : (
+                  <div className="flex h-13 w-13 shrink-0 items-center justify-center border border-dashed border-arche-line bg-arche-bg text-arche-accent">
+                    <FileText className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                   </div>
-                </div>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => uploadInputRef.current?.click()}
-                  className="arche-mono inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 border border-dashed border-arche-line bg-arche-surface px-3.5 text-xs font-semibold tracking-[0.04em] text-arche-ink uppercase transition-colors hover:bg-app-wash"
-                >
-                  <RefreshCw className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Retake / Replace</span>
-                </button>
+                <div className="min-w-0 space-y-1">
+                  <p className="arche-mono truncate text-xs font-semibold text-arche-ink">
+                    {uploadedDoc.fileName}
+                  </p>
+                  <ArcheBadge tone="neutral">
+                    {formatFileSize(uploadedDoc.compressedBytes)}
+                  </ArcheBadge>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => uploadInputRef.current?.click()}
+                className="arche-mono inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 border border-dashed border-arche-line bg-arche-bg px-3.5 text-xs font-semibold tracking-[0.04em] text-arche-ink uppercase transition-colors hover:bg-app-wash"
+              >
+                <RefreshCw className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
+                <span>Replace</span>
+              </button>
             </div>
           ) : null}
 
           {scanStage === 'error' && errorMessage ? (
             <div
               role="alert"
-              className="border border-app-alert-border border-l-4 border-l-app-alert bg-app-alert-bg p-4 text-app-alert-ink"
+              className="border border-app-alert-border border-l-4 border-l-app-alert bg-app-alert-bg p-3.5 text-app-alert-ink"
             >
               <div className="flex items-start gap-2.5">
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <div className="arche-mono space-y-2 text-xs sm:text-sm">
-                  <p className="font-semibold uppercase">We could not read the bill automatically</p>
-                  <p>{errorMessage}</p>
-                  <p className="text-xs">
-                    Tip: Place the bill on a flat surface in daylight with all four corners and the
-                    Naira totals inside the frame.
-                  </p>
-                  <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <div className="arche-mono flex-1 space-y-2.5 text-xs">
+                  <p className="font-semibold">{errorMessage}</p>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => cameraInputRef.current?.click()}
-                      className="arche-mono inline-flex min-h-[48px] items-center justify-center gap-2 bg-app-alert px-4 text-xs font-semibold tracking-[0.04em] text-white uppercase transition-opacity hover:opacity-90"
+                      className="arche-mono inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-app-alert px-3.5 text-xs font-semibold tracking-[0.04em] text-white uppercase"
                     >
                       <Camera className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Retake clearer photo</span>
+                      <span>Retake photo</span>
                     </button>
                     <button
                       type="button"
                       onClick={onManualEntry}
-                      className="arche-mono inline-flex min-h-[48px] items-center justify-center gap-2 border border-app-alert bg-arche-surface px-4 text-xs font-semibold tracking-[0.04em] text-app-alert-ink uppercase transition-colors hover:bg-arche-bg"
+                      className="arche-mono inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-app-alert bg-arche-surface px-3.5 text-xs font-semibold tracking-[0.04em] text-app-alert-ink uppercase"
                     >
                       <Keyboard className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Enter figures manually</span>
+                      <span>Enter manually</span>
                     </button>
                   </div>
                 </div>
@@ -393,16 +355,11 @@ export function BillScanner({
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-3 border-t border-dashed border-arche-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="arche-mono inline-flex items-center gap-2 text-xs text-app-muted">
-              <Shield className="h-4 w-4 shrink-0 text-arche-accent" strokeWidth={1.75} aria-hidden="true" />
-              <span>Processed in memory only — never stored on our servers.</span>
-            </p>
-
+          <div className="flex justify-end pt-1">
             <button
               type="button"
               onClick={onManualEntry}
-              className="arche-mono inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-dashed border-arche-line px-3.5 text-xs font-semibold text-arche-accent transition-colors hover:bg-app-wash"
+              className="arche-mono inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-dashed border-arche-line bg-arche-surface px-4 text-xs font-semibold text-arche-accent transition-colors hover:bg-app-wash sm:w-auto"
             >
               <Keyboard className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>Don&apos;t have a photo handy? Enter bill numbers manually</span>

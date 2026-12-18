@@ -25,6 +25,21 @@ export interface VoiceExplainerPlayerProps {
   readonly overridesApplied: boolean;
 }
 
+const WAVEFORM_BARS = [
+  { id: 0, idle: 'h-2', active: 'h-5' },
+  { id: 1, idle: 'h-3.5', active: 'h-7' },
+  { id: 2, idle: 'h-2.5', active: 'h-4' },
+  { id: 3, idle: 'h-4', active: 'h-7' },
+  { id: 4, idle: 'h-2', active: 'h-6' },
+  { id: 5, idle: 'h-3', active: 'h-7' },
+  { id: 6, idle: 'h-4', active: 'h-5' },
+  { id: 7, idle: 'h-2.5', active: 'h-7' },
+  { id: 8, idle: 'h-3.5', active: 'h-6' },
+  { id: 9, idle: 'h-2', active: 'h-4' },
+  { id: 10, idle: 'h-3', active: 'h-6' },
+  { id: 11, idle: 'h-2', active: 'h-5' },
+] as const;
+
 export function VoiceExplainerPlayer({
   verdict,
   sampleCaseId,
@@ -57,30 +72,28 @@ export function VoiceExplainerPlayer({
   return (
     <section
       aria-labelledby="voice-explainer-heading"
-      className="relative space-y-4 bg-arche-accent p-5 text-white sm:p-6"
+      className="relative space-y-3.5 bg-arche-accent p-4 text-white sm:p-5"
     >
       <ArcheSquare tone="white" className="pointer-events-none" />
       <audio ref={audioRef} playsInline preload="none" className="hidden" />
 
-      <div className="relative flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1.5">
-          <ArcheEyebrow text="PLAIN EVERYDAY LANGUAGE · 5 NIGERIAN LANGUAGES" tone="white" />
-          <div className="flex items-center gap-2">
-            <Volume2 className="h-5 w-5 shrink-0 text-white" strokeWidth={1.75} aria-hidden="true" />
-            <h3
-              id="voice-explainer-heading"
-              className="font-serif text-[1.75rem] leading-[1.08] font-normal text-white"
-            >
-              Listen to Explanation
-            </h3>
-          </div>
+      <div className="relative flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-5 w-5 shrink-0 text-white" strokeWidth={1.75} aria-hidden="true" />
+          <h3
+            id="voice-explainer-heading"
+            className="font-serif text-[1.5rem] leading-[1.08] font-normal text-white"
+          >
+            Listen to Explanation
+          </h3>
         </div>
+        <ArcheEyebrow text="5 LANGUAGES" tone="white" />
       </div>
 
       <div
         role="radiogroup"
         aria-label="Select explanation language"
-        className="relative flex flex-wrap gap-2"
+        className="relative grid grid-cols-3 gap-1.5 sm:grid-cols-5"
       >
         {VOICE_LANGUAGE_OPTIONS.map((option) => {
           const selected = option.code === language;
@@ -92,10 +105,10 @@ export function VoiceExplainerPlayer({
               aria-checked={selected}
               onClick={() => selectLanguage(option.code)}
               className={cn(
-                'arche-mono inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-3.5 text-xs font-semibold tracking-[0.04em] uppercase transition-colors',
+                'arche-mono inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2 text-xs font-semibold tracking-[0.04em] uppercase transition-colors',
                 selected
                   ? 'border-white bg-white text-arche-accent'
-                  : 'border-dashed border-white/55 bg-white/5 text-white hover:bg-white/15',
+                  : 'border-dashed border-white/50 bg-white/8 text-white hover:bg-white/15',
               )}
             >
               {option.label}
@@ -104,7 +117,7 @@ export function VoiceExplainerPlayer({
         })}
       </div>
 
-      <div className="relative flex items-center gap-3.5 border border-dashed border-white/45 bg-arche-ink/25 p-3.5">
+      <div className="relative flex items-center gap-3.5 border border-dashed border-white/45 bg-arche-ink/25 p-3">
         <button
           type="button"
           onClick={() => void togglePlay()}
@@ -114,7 +127,7 @@ export function VoiceExplainerPlayer({
               ? `Pause explanation in ${activeOption.label}`
               : `Play explanation in ${activeOption.label}`
           }
-          className="inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center bg-white text-arche-accent transition-colors hover:bg-arche-bg disabled:opacity-65"
+          className="inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center bg-white text-arche-accent transition-colors hover:bg-arche-bg disabled:opacity-65"
         >
           {isLoading ? (
             <Loader2
@@ -129,32 +142,34 @@ export function VoiceExplainerPlayer({
           )}
         </button>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-end justify-between gap-2">
             <span
               role="status"
               aria-live="polite"
               className="arche-mono truncate text-xs font-medium text-white"
             >
               {isLoading
-                ? `Preparing ${activeOption.label} audio…`
+                ? `Loading ${activeOption.label}…`
                 : isPlaying
-                  ? `Playing in ${activeOption.label}`
+                  ? `${activeOption.label} · Playing`
                   : status === 'needs_tap'
-                    ? 'Tap Play to start audio'
+                    ? 'Tap Play'
                     : status === 'transcript_only'
-                      ? `${activeOption.label} text summary ready`
-                      : `Tap Play to hear ${activeOption.label} summary`}
+                      ? `${activeOption.label} · Text Ready`
+                      : `${activeOption.label} · Ready`}
             </span>
 
-            <div className="flex h-4 shrink-0 items-end gap-0.5" aria-hidden="true">
-              {[0, 1, 2, 3].map((bar) => (
+            <div className="flex h-7 shrink-0 items-end gap-[3px]" aria-hidden="true">
+              {WAVEFORM_BARS.map((bar) => (
                 <span
-                  key={bar}
-                  style={isPlaying ? { animationDelay: `${bar * 0.16}s` } : undefined}
+                  key={bar.id}
+                  style={isPlaying ? { animationDelay: `${bar.id * 0.08}s` } : undefined}
                   className={cn(
                     'w-[3px] bg-white',
-                    isPlaying ? 'bw-eq-bar h-3.5 motion-reduce:animate-none' : 'h-1.5 opacity-45',
+                    isPlaying
+                      ? cn('bw-eq-bar motion-reduce:animate-none', bar.active)
+                      : cn('opacity-45', bar.idle),
                   )}
                 />
               ))}
@@ -180,7 +195,7 @@ export function VoiceExplainerPlayer({
               />
             </div>
 
-            <span className="bw-num shrink-0 text-xs text-white/85">
+            <span className="bw-num shrink-0 text-[11px] text-white/85">
               {formatAudioTime(currentTime)} / {formatAudioTime(duration)}
             </span>
           </div>
@@ -209,7 +224,7 @@ export function VoiceExplainerPlayer({
         <div
           role="status"
           aria-live="polite"
-          className="relative flex flex-col gap-2.5 border-l-4 border-l-app-expired bg-arche-surface p-3.5 text-xs text-arche-ink sm:flex-row sm:items-center sm:justify-between"
+          className="relative flex flex-col gap-2 border-l-4 border-l-app-expired bg-arche-surface p-3 text-xs text-arche-ink sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle
@@ -223,10 +238,10 @@ export function VoiceExplainerPlayer({
             <button
               type="button"
               onClick={() => void retryAudio()}
-              className="arche-mono inline-flex min-h-[44px] items-center gap-1.5 border border-app-expired bg-arche-bg px-3 text-xs font-semibold tracking-[0.04em] text-app-expired-ink uppercase hover:bg-app-expired-bg"
+              className="arche-mono inline-flex min-h-[44px] items-center gap-1.5 border border-app-expired bg-arche-bg px-3 text-xs font-semibold tracking-[0.04em] text-app-expired-ink uppercase"
             >
               <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Retry audio</span>
+              <span>Retry</span>
             </button>
             {language === 'en' && canUseBrowserEnglishTts ? (
               <button
@@ -235,14 +250,14 @@ export function VoiceExplainerPlayer({
                 className="arche-btn-primary arche-mono inline-flex min-h-[44px] items-center gap-1.5 bg-arche-ink px-3 text-xs font-semibold tracking-[0.04em] text-white uppercase"
               >
                 <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isSpeakingBrowserTts ? 'Stop browser voice' : 'Browser English voice'}</span>
+                <span>{isSpeakingBrowserTts ? 'Stop voice' : 'Browser voice'}</span>
               </button>
             ) : null}
           </div>
         </div>
       ) : null}
 
-      <div className="relative border-t border-dashed border-white/35 pt-2.5">
+      <div className="relative border-t border-dashed border-white/35 pt-2">
         <button
           type="button"
           onClick={() => setTranscriptOpen(!isTranscriptOpen)}
@@ -258,7 +273,7 @@ export function VoiceExplainerPlayer({
         </button>
 
         {isTranscriptOpen ? (
-          <div className="mt-2 border border-dashed border-white/40 bg-arche-surface p-4 text-arche-ink">
+          <div className="mt-2 border border-dashed border-white/40 bg-arche-surface p-3.5 text-arche-ink">
             <p
               lang={activeOption.htmlLang}
               className="arche-mono text-xs leading-relaxed text-arche-ink sm:text-sm"

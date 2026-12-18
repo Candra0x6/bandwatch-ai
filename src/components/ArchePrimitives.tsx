@@ -49,7 +49,7 @@ export function ArcheEyebrow({ text, tone = 'accent', className }: ArcheEyebrowP
   return (
     <p
       className={cn(
-        'arche-mono inline-flex items-center gap-2 text-xs font-medium tracking-[0.06em] uppercase',
+        'arche-mono inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.06em] uppercase sm:text-xs',
         tone === 'white' && 'text-white/90',
         tone === 'alert' && 'text-app-alert-ink',
         tone === 'expired' && 'text-app-expired-ink',
@@ -108,6 +108,110 @@ export function ArcheBadge({ tone = 'neutral', children, className }: ArcheBadge
   );
 }
 
+export interface HourBlockMeterProps {
+  readonly hours: number;
+  readonly threshold?: number;
+  readonly tone?: 'accent' | 'white' | 'alert' | 'ok';
+  readonly className?: string;
+}
+
+const HOUR_SLOTS = Array.from({ length: 24 }, (_, idx) => idx);
+
+export function HourBlockMeter({
+  hours,
+  threshold = 20,
+  tone = 'accent',
+  className,
+}: HourBlockMeterProps) {
+  const clamped = Math.max(0, Math.min(24, hours));
+  const filledBlocks = Math.round(clamped);
+  const thresholdPercent = (Math.max(0, Math.min(24, threshold)) / 24) * 100;
+
+  return (
+    <div aria-hidden="true" className={cn('relative pt-1 pb-1', className)}>
+      <div className="flex h-4 w-full items-stretch gap-[2px]">
+        {HOUR_SLOTS.map((slot) => {
+          const isFilled = slot < filledBlocks;
+          return (
+            <span
+              key={slot}
+              className={cn(
+                'flex-1',
+                isFilled && tone === 'white' && 'bg-white',
+                isFilled && tone === 'accent' && 'bg-arche-accent',
+                isFilled && tone === 'alert' && 'bg-app-alert',
+                isFilled && tone === 'ok' && 'bg-app-ok',
+                !isFilled && tone === 'white' && 'border border-dashed border-white/35 bg-white/10',
+                !isFilled &&
+                  tone !== 'white' &&
+                  'border border-dashed border-arche-line/60 bg-arche-bg',
+              )}
+            />
+          );
+        })}
+      </div>
+      <span
+        style={{ left: `${thresholdPercent}%` }}
+        className={cn(
+          'pointer-events-none absolute top-0 bottom-0 w-[2px] -translate-x-1/2',
+          tone === 'white' ? 'bg-white' : 'bg-arche-ink',
+        )}
+      />
+    </div>
+  );
+}
+
+export interface SplitBarSegment {
+  readonly value: number;
+  readonly tone: 'accent' | 'alert' | 'expired' | 'ok' | 'muted' | 'hatch';
+  readonly label?: string;
+}
+
+export interface SplitComparisonBarProps {
+  readonly segments: readonly SplitBarSegment[];
+  readonly className?: string;
+}
+
+const SEGMENT_TONES: Record<SplitBarSegment['tone'], string> = {
+  accent: 'bg-arche-accent',
+  alert: 'bg-app-alert',
+  expired: 'bg-app-expired',
+  ok: 'bg-app-ok',
+  muted: 'bg-app-hair',
+  hatch: 'app-hatch border-l border-app-expired',
+};
+
+export function SplitComparisonBar({ segments, className }: SplitComparisonBarProps) {
+  const total = segments.reduce((sum, seg) => sum + Math.max(0, seg.value), 0);
+  if (total <= 0) {
+    return null;
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'flex h-3.5 w-full overflow-hidden border border-dashed border-arche-line bg-arche-bg',
+        className,
+      )}
+    >
+      {segments.map((seg, idx) => {
+        const pct = (Math.max(0, seg.value) / total) * 100;
+        if (pct <= 0) {
+          return null;
+        }
+        return (
+          <span
+            key={`${seg.tone}-${idx}`}
+            style={{ width: `${pct}%` }}
+            className={cn('h-full', SEGMENT_TONES[seg.tone])}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export interface ArchePanelProps extends Omit<ComponentProps<'section'>, 'title'> {
   readonly eyebrow?: string;
   readonly title?: ReactNode;
@@ -136,7 +240,7 @@ export function ArchePanel({
   return (
     <section
       className={cn(
-        'relative flex min-w-0 flex-col p-5 sm:p-6',
+        'relative flex min-w-0 flex-col p-4 sm:p-6',
         surface === 'bg' && 'bg-arche-bg text-arche-ink',
         surface === 'surface' && 'bg-arche-surface text-arche-ink',
         isAccent && 'bg-arche-accent text-white',
@@ -146,14 +250,14 @@ export function ArchePanel({
     >
       <ArcheSquare tone={resolvedTone} className="pointer-events-none" />
       {eyebrow || title || description || aside ? (
-        <header className="relative mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0 space-y-2">
+        <header className="relative mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 space-y-1.5">
             {eyebrow ? <ArcheEyebrow text={eyebrow} tone={resolvedTone} /> : null}
             {title ? (
               <h2
                 id={titleId}
                 className={cn(
-                  'font-serif text-[1.75rem] leading-[1.08] font-normal tracking-[-0.02em] text-balance sm:text-[2.125rem]',
+                  'font-serif text-[1.625rem] leading-[1.08] font-normal tracking-[-0.02em] text-balance sm:text-[2rem]',
                   isAccent ? 'text-white' : 'text-arche-ink',
                 )}
               >
@@ -163,7 +267,7 @@ export function ArchePanel({
             {description ? (
               <p
                 className={cn(
-                  'arche-mono max-w-[68ch] text-xs leading-relaxed sm:text-[13px]',
+                  'arche-mono max-w-[64ch] text-xs leading-relaxed',
                   isAccent ? 'text-white/85' : 'text-app-muted',
                 )}
               >
