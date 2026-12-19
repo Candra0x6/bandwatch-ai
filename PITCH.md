@@ -21,7 +21,7 @@
 
 ## Ready-to-Post X (Twitter) Caption
 
-> Copy, attach the `<= 115s` demo video, replace `<LIVE_URL>` and `<GITHUB_URL>`, and post publicly:
+> Copy, attach the `<= 115s` demo video, and post publicly:
 
 ```text
 Overcharged on Nigerian electricity bills or getting 12 hours on a 20-hour Band A feeder?
@@ -34,8 +34,8 @@ Meet BandWatch AI — audit any DisCo estimated bill or prepaid token receipt in
 
 No login. Zero bill photos stored.
 
-Live app: <LIVE_URL>
-Code: <GITHUB_URL>
+Live app: https://bandwatch-ai.vercel.app
+Code: https://github.com/Candra0x6/bandwatch-ai
 
 Built for #zurahack @zura_hack
 ```
@@ -48,8 +48,8 @@ Deadline: **Sun, 20 Dec 2026, 11:59 pm WAT** (`Mon, 21 Dec 2026, 05:59 am WIB`).
 
 - [ ] **MANDATORY GATE (Rule 10 — Disqualification Risk):** Every team member clicked the official **`Connect Discord`** button on the Zura Hack event page (`https://www.zura.com.ng/hackathon/beta-edition`, NOT a plain invite link) and holds the **`Builder`** role in Discord **before** submitting.
 - [ ] **Item 1 — Project Name & One-Line Description:** `BandWatch AI` — *Audit Nigerian electricity estimated bills and prepaid receipts against NERC caps, track 20-hour Band A supply, listen in 5 Nigerian languages, and generate official DisCo/regulator PDF dispute packs.*
-- [ ] **Item 2 — Public Code Repository:** GitHub repository is set to **Public** (kept public until winners are announced) and includes full Rule 03 credits in `README.md` (and copied into the Zura submission write-up). Verify `.claude/`, `.agents/`, `.mcp.json`, and `.env*` are NOT committed.
+- [x] **Item 2 — Public Code Repository:** GitHub repository (`https://github.com/Candra0x6/bandwatch-ai`) is **Public** and includes full Rule 03 credits in `README.md` (and ready to copy into the Zura submission write-up). Verified `.claude/`, `.agents/`, `.mcp.json`, and `.env*` are NOT committed.
 - [ ] **Item 3 — Track Selection:** `01 AI and agents`.
 - [ ] **Item 4 — Team Member Names:** Entered accurately in the Zura workspace.
 - [ ] **Item 5 — Public X Demo Video (`<= 2 min`):** Video (`<= 115s`) posted publicly on X with **`#zurahack`** and tagging **`@zura_hack`**, and the direct X post link pasted into the Zura submission workspace.
-- [ ] **Item 6 — Live URL & Screenshots:** Live Vercel production URL verified (`GET /api/health` → `200`, live demo path green) plus crisp mobile (`375×812`) & desktop (`1280×800`) screenshots uploaded to the workspace.
+- [x] **Item 6 — Live URL & Screenshots:** Live Vercel production URL verified (`https://bandwatch-ai.vercel.app`, `GET /api/health` → `200`, 19/19 E2E green) plus crisp mobile (`375×812`) & desktop (`1280×800`) screenshots saved in `docs/screenshots/`.

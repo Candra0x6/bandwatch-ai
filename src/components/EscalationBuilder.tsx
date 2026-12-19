@@ -321,9 +321,10 @@ export function EscalationBuilder({
               tone={getFieldError('stage-selection') ? 'alert' : 'accent'}
               className="pointer-events-none"
             />
-            <legend className="relative font-serif text-[1.375rem] leading-[1.1] font-normal text-arche-ink sm:text-[1.625rem]">
+            <legend className="sr-only">Select Escalation Stage</legend>
+            <h3 className="relative font-serif text-[1.375rem] leading-[1.1] font-normal text-arche-ink sm:text-[1.625rem]">
               Select Escalation Stage
-            </legend>
+            </h3>
 
             {getFieldError('stage-selection') ? (
               <p id="stage-selection-err" className="arche-mono relative text-xs font-semibold text-app-alert-ink">

@@ -1,7 +1,8 @@
 # BandWatch AI
 
 > **Consumer Electricity Bill Auditor & 20-Hour Band A Supply Accountability Assistant for Nigeria**  
-> Built for **Zura Hack: Beta Edition** — **Track 01: AI and agents**
+> Built for **Zura Hack: Beta Edition** — **Track 01: AI and agents**  
+> **Live App:** [bandwatch-ai.vercel.app](https://bandwatch-ai.vercel.app) · **Repository:** [github.com/Candra0x6/bandwatch-ai](https://github.com/Candra0x6/bandwatch-ai)
 
 **Overcharged on power or getting less than 20 hours on Band A? Audit your bill in 60 seconds.**
 
@@ -31,7 +32,7 @@ BandWatch AI lets any Nigerian electricity consumer snap an estimated paper bill
 
 | Flow | Highlights |
 | :--- | :--- |
-| **1. Instant Audit & Samples** | No-login daylight "Civic Utility Audit Sheet" UI, 3 real Nigerian personas hydrated from deterministic fixtures, zero horizontal overflow across mobile (`375px`) and desktop (`1280px`). |
+| **1. Instant Audit & Samples** | No-login visual-first **ARCHΣ blueprint** UI (`Instrument Serif` + `Geist Mono`), always-accessible 4-step quick navigation dock, 24-block Band A hour gauges, proportional cost comparison bars, 3 real Nigerian personas hydrated from deterministic fixtures, zero horizontal overflow across mobile (`375px`) and desktop (`1280px`). |
 | **2. Bill / Receipt Audit + 5-Lang Voice** | Client-side Canvas EXIF/GPS stripping (`<= 1 MB`), server magic-byte validation (`JPEG`/`PNG`/`WEBP`/`PDF`), Gemini 3.8 Flash / Gemini 3.5 Flash Lite / GPT-4.1 mini cascade, editable per-kWh tariff override, unmetered appliance sanity check, triple-encoded Red/Amber/Green verdicts, and 5-language Nigerian MP3 audio (`en`, `pcm`, `yo`, `ha`, `ig`). |
 | **3. 20-Hour Band A Supply Tracker** | 30 real NERC Order 307/2022 feeders, clear *Sample Baseline Data* vs *Live Reports* vs *Community-Corroborated (3+)* provenance badges, `0–24h` half-hour slider, anonymous HMAC-SHA256 `bw_anon_id` deduplication, 15-min burst rate limiting, and Band downgrade + 20% shortfall credit calculators (`Directive No. NERC/2026/002`). |
 | **4. Smart Escalation & Official PDF Pack** | GOV.UK-style Stage 1 (DisCo CCU, 15 working days) vs Stage 2 (17 transitioned SERCs vs 19 Federal NERC Forum Offices + FCT Abuja) router, live letter preview, server-side `@react-pdf/renderer` A4 PDF with embedded Page 2 bill photo & `₦` glyph, `mailto:` launcher, 1-tap copy fallback, and mandatory Administrative Support Notice. |
@@ -40,13 +41,25 @@ BandWatch AI lets any Nigerian electricity consumer snap an estimated paper bill
 
 ## Architecture & Tech Stack
 
-- **Framework & Runtime:** Next.js `16.5.3` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9.3` (`strict: true`), Tailwind CSS `4.3.5` (`@theme inline` daylight Civic-Fintech tokens), Node.js `26.x`, `pnpm@11.4.0`.
+- **Framework & Runtime:** Next.js `16.5.3` (App Router, Turbopack), React `19.3.1`, TypeScript `5.9.3` (`strict: true`), Tailwind CSS `4.3.5` (`@theme inline` ARCHΣ blueprint tokens, `Instrument Serif` + `Geist Mono` + `Geist`), Node.js `26.x`, `pnpm@11.4.0`.
 - **Shared Contracts & Deterministic Domain Core (`src/contracts/`, `src/lib/domain/`):** Zod `4.6.7` schemas, pure client/server NERC MYTO ex-VAT tariff tables + 7.5% VAT math, 30 NERC Order 307/2022 feeder caps, appliance load estimator, and 36-state + FCT dual-jurisdiction router.
 - **Multimodal Vision OCR (`POST /api/audit/extract`):** Vercel AI SDK v7 (`ai@7.1.14`, `generateText` + `Output.object`), `@ai-sdk/google` (`gemini-3.8-flash` → `gemini-3.5-flash-lite`), `@ai-sdk/openai` (`gpt-4.1-mini`, `store: false`), strict magic-byte validation, RAM-only processing (`Cache-Control: no-store, private`).
 - **5-Language Nigerian Voice (`POST /api/voice`):** Tier 0 static sample MP3 fast path → Tier 1 **Spitch** (`spitch@1.53.0`, `dataRetention: false`, `Accept: audio/mpeg`, Yorùbá `/v1/diacritics`) → Tier 2 **YarnGPT** streaming MP3 failover → Tier 3 OpenAI English TTS / graceful `transcript_only` degradation.
 - **Supply Tracker Persistence (`GET /api/feeders`, `POST /api/feeders/[id]/reports`):** Drizzle ORM `0.45.4` + `@neondatabase/serverless@1.2.2` (`neon-http`) with automatic zero-crash `InMemorySupplyTrackerRepository` fallback when `DATABASE_URL` is unset.
 - **Official PDF Pack (`POST /api/pdf`):** `@react-pdf/renderer@4.9.2` running on Node.js serverless with statically traced `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` (`₦` `U+20A6`).
-- **Testing & QA:** Vitest `5.1.2` (38 domain & API unit/integration tests) and Playwright `1.66.1` (mobile `375×812` & desktop `1280×800` E2E, a11y, reduced-motion, and security specs).
+- **Testing & QA:** Vitest `5.1.2` (**43 domain & API unit/integration tests** across 9 files) and Playwright `1.66.1` (**19 E2E tests** across mobile `375×812` & desktop `1280×800`, covering touch targets, reduced-motion, zero overflow, and security specs).
+
+---
+
+## Screenshots
+
+| Landing & Band A Blueprint (`1280×800`) | Audit Verdict & 5-Language Voice Deck (`1280×800`) |
+| :---: | :---: |
+| ![BandWatch AI Landing](docs/screenshots/01-landing-desktop.png) | ![BandWatch AI Verdict & Voice](docs/screenshots/02-verdict-voice-desktop.png) |
+
+| 20h Band A Supply Tracker (`1280×800`) | Stage 2 LASERC Routing & PDF Pack (`1280×800`) |
+| :---: | :---: |
+| ![BandWatch AI 20h Supply Tracker](docs/screenshots/03-supply-tracker-desktop.png) | ![BandWatch AI Stage 2 Escalation](docs/screenshots/04-escalation-desktop.png) |
 
 ---
 
@@ -126,7 +139,7 @@ In compliance with **Zura Hack: Beta Edition Rules 02–03 & Track Rule 07**, Ba
 - **Core Web & UI Frameworks:** [Next.js](https://nextjs.org/) (`16.5.3`), [React](https://react.dev/) (`19.3.1`), [Tailwind CSS](https://tailwindcss.com/) (`4.3.5`), [Lucide Icons](https://lucide.dev/) (`lucide-react@1.94.0`), `clsx`, `tailwind-merge`.
 - **Validation & Data Layer:** [Zod](https://zod.dev/) (`4.6.7`), [Drizzle ORM](https://orm.drizzle.team/) (`0.45.4` & `drizzle-kit@0.31.11`), [Neon Serverless Postgres](https://neon.tech/) (`@neondatabase/serverless@1.2.2`).
 - **AI Vision & Nigerian Voice APIs:** [Vercel AI SDK](https://ai-sdk.dev/) (`ai@7.1.14`, `@ai-sdk/google`, `@ai-sdk/openai`), **Google Gemini** (`gemini-3.8-flash`, `gemini-3.5-flash-lite`), **OpenAI** (`gpt-4.1-mini`, `gpt-4o-mini-tts`), **[Spitch](https://spitch.app/)** (`spitch@1.53.0` — 5-language Nigerian TTS & Yorùbá diacritics), and **[YarnGPT](https://yarngpt.ai/)** (Nigerian TTS failover).
-- **Document & Typography Assets:** [`@react-pdf/renderer`](https://react-pdf.org/) (`4.9.2`), **Noto Sans** (SIL Open Font License 1.1 — `NotoSans-Regular.ttf` & `NotoSans-Bold.ttf` bundled for `₦` `U+20A6`), plus Google Fonts **Plus Jakarta Sans**, **Inter**, and **IBM Plex Mono**.
+- **Document & Typography Assets:** [`@react-pdf/renderer`](https://react-pdf.org/) (`4.9.2`), **Noto Sans** (SIL Open Font License 1.1 — `NotoSans-Regular.ttf` & `NotoSans-Bold.ttf` bundled for `₦` `U+20A6`), plus Google Fonts **Instrument Serif**, **Geist**, and **Geist Mono**.
 - **Testing & Tooling:** [Vitest](https://vitest.dev/) (`5.1.2`), [Playwright](https://playwright.dev/) (`@playwright/test@1.66.1`), ESLint, TypeScript (`5.9.3`).
 - **Public Regulatory Reference Sources:** Nigerian Electricity Regulatory Commission ([NERC](https://nerc.gov.ng/)) MYTO 2024–2026 Supplementary Orders, `Order No. NERC/307/2022` Monthly Energy Cap schedules (AEDC, Ikeja Electric, Eko Electric), `Addendum No. NERC/2024/003`, `Directive No. NERC/2026/002`, `Order No. NERC/2026/087`, NERC Customer Protection Regulations 2023, and official DisCo / State Electricity Regulatory Commission portals (`LASERC`, `AEDC`, `IE`, `EKEDC`).
 - **AI Development Tools:** Built with assistance from **Google Antigravity** and **Claude Code** for architecture synthesis, deterministic test-driven development, UI implementation, and automated E2E/security verification.
