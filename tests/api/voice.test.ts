@@ -37,6 +37,7 @@ import { POST as postVoice } from '@/app/api/voice/route';
 const ENV_KEYS = [
   'GOOGLE_GENERATIVE_AI_API_KEY',
   'OPENAI_API_KEY',
+  'OPENROUTER_API_KEY',
   'SPITCH_API_KEY',
   'YARNGPT_API_KEY',
 ] as const;
@@ -102,6 +103,7 @@ describe('POST /api/voice', () => {
   it('degrades cleanly to HTTP 200 transcript_only when sample MP3 is missing and keys are unset', async () => {
     delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     delete process.env.SPITCH_API_KEY;
     delete process.env.YARNGPT_API_KEY;
     vi.spyOn(fs, 'existsSync').mockReturnValue(false);
@@ -132,6 +134,7 @@ describe('POST /api/voice', () => {
   it('uses Spitch with Accept: audio/mpeg, Yoruba toneMark, and SHA-256 LRU cache on live audits', async () => {
     delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     process.env.SPITCH_API_KEY = 'test-spitch-key';
     delete process.env.YARNGPT_API_KEY;
 
@@ -192,6 +195,7 @@ describe('POST /api/voice', () => {
   it('fails over from Spitch to YarnGPT streaming conversation endpoint', async () => {
     delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     process.env.SPITCH_API_KEY = 'test-spitch-key';
     process.env.YARNGPT_API_KEY = 'test-yarngpt-key';
 
@@ -236,6 +240,7 @@ describe('POST /api/voice', () => {
   it('separates untrusted verdict JSON into user prompt with explicit system boundary', async () => {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'test-google-key';
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     delete process.env.SPITCH_API_KEY;
     delete process.env.YARNGPT_API_KEY;
 

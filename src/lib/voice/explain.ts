@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { google } from '@ai-sdk/google';
-import { openai } from '@ai-sdk/openai';
+import { createOpenAI, openai } from '@ai-sdk/openai';
 import { generateSpeech, generateText } from 'ai';
 import type {
   AuditVerdictResult,
@@ -121,6 +121,7 @@ async function localizeVerdictScript(
 
   const hasGoogle = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim());
   const hasOpenAi = Boolean(process.env.OPENAI_API_KEY?.trim());
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
 
   if (hasGoogle) {
     try {
@@ -154,6 +155,30 @@ async function localizeVerdictScript(
             store: false,
           },
         },
+        abortSignal: AbortSignal.timeout(LOCALIZE_TIMEOUT_MS),
+      });
+      const text = result.text.trim();
+      if (text.length > 0) {
+        return ensureExactNairaFigures(text, verdict);
+      }
+    } catch {
+    }
+  }
+
+  if (openRouterKey) {
+    try {
+      const openrouter = createOpenAI({
+        apiKey: openRouterKey,
+        baseURL: 'https://openrouter.ai/api/v1',
+        headers: {
+          'HTTP-Referer': 'https://bandwatch-ai.vercel.app',
+          'X-Title': 'BandWatch AI',
+        },
+      });
+      const result = await generateText({
+        model: openrouter.chat('google/gemini-2.5-flash'),
+        system,
+        prompt,
         abortSignal: AbortSignal.timeout(LOCALIZE_TIMEOUT_MS),
       });
       const text = result.text.trim();

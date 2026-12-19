@@ -14,6 +14,7 @@ export async function GET(): Promise<NextResponse<HealthResponse>> {
     providersConfigured: {
       gemini: Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim()),
       openai: Boolean(process.env.OPENAI_API_KEY?.trim()),
+      openrouter: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
       spitch: Boolean(process.env.SPITCH_API_KEY?.trim()),
       yarngpt: Boolean(process.env.YARNGPT_API_KEY?.trim()),
     },

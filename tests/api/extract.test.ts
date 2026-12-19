@@ -72,6 +72,7 @@ function makeMultipartRequest(file: File, ip = '198.51.100.10'): Request {
 
 const originalGoogleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 const originalOpenAiKey = process.env.OPENAI_API_KEY;
+const originalOpenRouterKey = process.env.OPENROUTER_API_KEY;
 
 beforeEach(() => {
   mockGenerateText.mockReset();
@@ -88,6 +89,11 @@ afterEach(() => {
     delete process.env.OPENAI_API_KEY;
   } else {
     process.env.OPENAI_API_KEY = originalOpenAiKey;
+  }
+  if (originalOpenRouterKey === undefined) {
+    delete process.env.OPENROUTER_API_KEY;
+  } else {
+    process.env.OPENROUTER_API_KEY = originalOpenRouterKey;
   }
 });
 
@@ -124,6 +130,7 @@ describe('POST /api/audit/extract', () => {
   it('returns 503 PROVIDER_UNAVAILABLE with manual-entry guidance when no AI key is configured', async () => {
     delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
 
     const jpegFile = new File([VALID_JPEG_HEADER], 'bill.jpg', { type: 'image/jpeg' });
     const response = await postExtract(makeMultipartRequest(jpegFile));
@@ -137,6 +144,7 @@ describe('POST /api/audit/extract', () => {
   it('extracts bill fields with gemini-3.8-flash and returns Cache-Control: no-store, private', async () => {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'test-google-key';
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     mockGenerateText.mockResolvedValueOnce({ output: SAMPLE_EXTRACTION });
 
     const jpegFile = new File([VALID_JPEG_HEADER], 'amina-bill.jpg', {
@@ -156,6 +164,7 @@ describe('POST /api/audit/extract', () => {
   it('cascades from Gemini models to gpt-4.1-mini with store: false and strictJsonSchema: true', async () => {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'test-google-key';
     process.env.OPENAI_API_KEY = 'test-openai-key';
+    delete process.env.OPENROUTER_API_KEY;
 
     mockGenerateText
       .mockRejectedValueOnce(new Error('Gemini 3.8 rate limited'))
@@ -179,9 +188,28 @@ describe('POST /api/audit/extract', () => {
     expect(thirdCallArg.providerOptions?.openai?.strictJsonSchema).toBe(true);
   });
 
+  it('extracts bill fields via OpenRouter Gemini Flash when OPENROUTER_API_KEY is configured', async () => {
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
+    mockGenerateText.mockResolvedValueOnce({ output: SAMPLE_EXTRACTION });
+
+    const jpegFile = new File([VALID_JPEG_HEADER], 'amina-bill.jpg', {
+      type: 'image/jpeg',
+    });
+    const response = await postExtract(makeMultipartRequest(jpegFile));
+    expect(response.status).toBe(200);
+
+    const body = ExtractResponseSchema.parse(await response.json());
+    expect(body.provider).toBe('openrouter-gemini-flash');
+    expect(body.data.disco).toBe('AEDC');
+    expect(mockGenerateText).toHaveBeenCalledTimes(1);
+  });
+
   it('enforces IP burst rate limiting with 429 RATE_LIMITED', async () => {
     delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
 
     const jpegFile = new File([VALID_JPEG_HEADER], 'bill.jpg', { type: 'image/jpeg' });
     const burstIp = '203.0.113.44';

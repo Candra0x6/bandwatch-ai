@@ -1,5 +1,5 @@
 import { google } from '@ai-sdk/google';
-import { openai } from '@ai-sdk/openai';
+import { createOpenAI, openai } from '@ai-sdk/openai';
 import { Output, generateText } from 'ai';
 import { BillExtractionSchema, type BillExtraction } from '@/contracts';
 import type { DetectedMediaType } from './magic-bytes';
@@ -7,7 +7,9 @@ import type { DetectedMediaType } from './magic-bytes';
 export type ExtractionProviderId =
   | 'gemini-3.8-flash'
   | 'gemini-3.5-flash-lite'
-  | 'gpt-4.1-mini';
+  | 'gpt-4.1-mini'
+  | 'openrouter-gemini-flash'
+  | 'openrouter-gpt-4o-mini';
 
 export interface ExtractBillResult {
   readonly data: BillExtraction;
@@ -97,6 +99,7 @@ function getConfiguredCandidates(): ProviderCandidate[] {
   const candidates: ProviderCandidate[] = [];
   const hasGoogle = Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim());
   const hasOpenAi = Boolean(process.env.OPENAI_API_KEY?.trim());
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
 
   if (hasGoogle) {
     candidates.push({
@@ -179,6 +182,61 @@ function getConfiguredCandidates(): ProviderCandidate[] {
               strictJsonSchema: true,
             },
           },
+          abortSignal: AbortSignal.timeout(EXTRACTION_TIMEOUT_MS),
+        });
+        return result.output;
+      },
+    });
+  }
+
+  if (openRouterKey) {
+    const openrouter = createOpenAI({
+      apiKey: openRouterKey,
+      baseURL: 'https://openrouter.ai/api/v1',
+      headers: {
+        'HTTP-Referer': 'https://bandwatch-ai.vercel.app',
+        'X-Title': 'BandWatch AI',
+      },
+    });
+
+    candidates.push({
+      id: 'openrouter-gemini-flash',
+      run: async (buffer, mediaType, filename) => {
+        const result = await generateText({
+          model: openrouter.chat('google/gemini-2.5-flash'),
+          output: Output.object({ schema: BillExtractionSchema }),
+          system: EXTRACTION_SYSTEM_PROMPT,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                buildFilePart(buffer, mediaType, filename, false),
+                { type: 'text', text: EXTRACTION_USER_PROMPT },
+              ],
+            },
+          ],
+          abortSignal: AbortSignal.timeout(EXTRACTION_TIMEOUT_MS),
+        });
+        return result.output;
+      },
+    });
+
+    candidates.push({
+      id: 'openrouter-gpt-4o-mini',
+      run: async (buffer, mediaType, filename) => {
+        const result = await generateText({
+          model: openrouter.chat('openai/gpt-4o-mini'),
+          output: Output.object({ schema: BillExtractionSchema }),
+          system: EXTRACTION_SYSTEM_PROMPT,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                buildFilePart(buffer, mediaType, filename, false),
+                { type: 'text', text: EXTRACTION_USER_PROMPT },
+              ],
+            },
+          ],
           abortSignal: AbortSignal.timeout(EXTRACTION_TIMEOUT_MS),
         });
         return result.output;

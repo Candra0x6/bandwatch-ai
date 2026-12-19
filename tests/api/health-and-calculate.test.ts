@@ -13,6 +13,7 @@ const ENV_KEYS = [
   'DATABASE_URL',
   'GOOGLE_GENERATIVE_AI_API_KEY',
   'OPENAI_API_KEY',
+  'OPENROUTER_API_KEY',
   'SPITCH_API_KEY',
   'YARNGPT_API_KEY',
 ] as const;
@@ -38,6 +39,7 @@ describe('GET /api/health', () => {
     delete process.env.DATABASE_URL;
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'secret-gemini-sentinel-value';
     delete process.env.OPENAI_API_KEY;
+    process.env.OPENROUTER_API_KEY = 'secret-openrouter-sentinel-value';
     process.env.SPITCH_API_KEY = 'secret-spitch-sentinel-value';
     delete process.env.YARNGPT_API_KEY;
 
@@ -47,6 +49,7 @@ describe('GET /api/health', () => {
 
     const rawText = await response.text();
     expect(rawText).not.toContain('secret-gemini-sentinel-value');
+    expect(rawText).not.toContain('secret-openrouter-sentinel-value');
     expect(rawText).not.toContain('secret-spitch-sentinel-value');
 
     const parsed = HealthResponseSchema.parse(JSON.parse(rawText));
@@ -56,6 +59,7 @@ describe('GET /api/health', () => {
     expect(parsed.providersConfigured).toEqual({
       gemini: true,
       openai: false,
+      openrouter: true,
       spitch: true,
       yarngpt: false,
     });

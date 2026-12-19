@@ -61,7 +61,13 @@ export type BillExtraction = z.infer<typeof BillExtractionSchema>;
 export const ExtractResponseSchema = z.object({
   ok: z.literal(true),
   data: BillExtractionSchema,
-  provider: z.enum(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gpt-4.1-mini']),
+  provider: z.enum([
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gpt-4.1-mini',
+    'openrouter-gemini-flash',
+    'openrouter-gpt-4o-mini',
+  ]),
   latencyMs: z.number().nonnegative(),
 });
 export type ExtractResponse = z.infer<typeof ExtractResponseSchema>;

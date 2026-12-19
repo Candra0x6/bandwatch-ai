@@ -30,6 +30,7 @@ export const HealthResponseSchema = z.object({
   providersConfigured: z.object({
     gemini: z.boolean(),
     openai: z.boolean(),
+    openrouter: z.boolean(),
     spitch: z.boolean(),
     yarngpt: z.boolean(),
   }),
